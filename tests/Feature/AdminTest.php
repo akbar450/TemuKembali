@@ -141,12 +141,130 @@ class AdminTest extends TestCase
             'reporter_contact' => '081234567890',
         ]);
 
+        // Wajib gagal jika lokasi, waktu, atau keterangan penemuan tidak diisi
+        $invalidResponse = $this->actingAs($this->admin)->patch(route('admin.reports.update-status', $report->code), [
+            'status' => 'ditemukan',
+        ]);
+        $invalidResponse->assertSessionHasErrors(['found_location', 'found_at', 'found_notes']);
+        $this->assertEquals('hilang', $report->fresh()->status);
+
+        // Berhasil jika ketiga informasi penemuan diisi lengkap
         $response = $this->actingAs($this->admin)->patch(route('admin.reports.update-status', $report->code), [
             'status' => 'ditemukan',
+            'found_location' => 'Pos Satpam Gerbang Depan',
+            'found_at' => '2026-12-28 09:45',
+            'found_notes' => 'Ditemukan tergantung di pagar masjid dan diamankan petugas.',
         ]);
 
         $response->assertSessionHas('sukses', 'Status disimpan.');
-        $this->assertEquals('ditemukan', $report->fresh()->status);
+        $updated = $report->fresh();
+        $this->assertEquals('ditemukan', $updated->status);
+        $this->assertEquals('Pos Satpam Gerbang Depan', $updated->found_location);
+        $this->assertEquals('Ditemukan tergantung di pagar masjid dan diamankan petugas.', $updated->found_notes);
+        $this->assertNotNull($updated->found_at);
+    }
+
+    public function test_admin_dapat_mengkonfirmasi_kehilangan_atau_menyelesaikan_laporan(): void
+    {
+        $report = Report::create([
+            'code' => 'TK-KONF1',
+            'type' => 'lost',
+            'status' => 'menunggu_konfirmasi',
+            'item_name' => 'Dompet Kulit Hitam',
+            'category_id' => $this->category->id,
+            'description' => 'Dompet kecil warna hitam polos',
+            'location' => 'Kantin Teknik',
+            'event_date' => now()->format('Y-m-d'),
+            'reporter_name' => 'Fajar',
+            'reporter_contact' => '081234567890',
+        ]);
+
+        $showResponse = $this->actingAs($this->admin)->get(route('admin.reports.show', $report->code));
+        $showResponse->assertStatus(200);
+        $showResponse->assertSee('Perlu Konfirmasi Pelapor (Batas Waktu 24 Jam)');
+        $showResponse->assertSee('Hubungi Pelapor via WhatsApp');
+
+        // Wajib mengisi deskripsi penyelesaian saat menandai selesai
+        $invalidSelesai = $this->actingAs($this->admin)->patch(route('admin.reports.update-status', $report->code), [
+            'status' => 'selesai',
+        ]);
+        $invalidSelesai->assertSessionHasErrors(['resolution_note']);
+
+        // Tandai selesai karena ditemukan sendiri oleh pemilik
+        $resSelesai = $this->actingAs($this->admin)->patch(route('admin.reports.update-status', $report->code), [
+            'status' => 'selesai',
+            'resolution_note' => 'Barang telah ditemukan oleh pemiliknya sendiri di kos.',
+        ]);
+
+        $resSelesai->assertSessionHas('sukses', 'Laporan ditandai selesai.');
+        $updated = $report->fresh();
+        $this->assertEquals('selesai', $updated->status);
+        $this->assertEquals('Barang telah ditemukan oleh pemiliknya sendiri di kos.', $updated->resolution_note);
+        $this->assertNotNull($updated->returned_at);
+
+        // Status selesai adalah terminal dan tidak dapat diubah lagi
+        $lockedRes = $this->actingAs($this->admin)->patch(route('admin.reports.update-status', $report->code), [
+            'status' => 'hilang',
+        ]);
+        $lockedRes->assertSessionHas('error');
+        $this->assertEquals('selesai', $report->fresh()->status);
+    }
+
+    public function test_admin_dapat_melihat_rekapitulasi_bulanan_dan_lokasi_rawan(): void
+    {
+        // Tamu harus diarahkan ke login
+        $this->get(route('admin.reports.recap'))->assertRedirect(route('admin.login'));
+
+        // Dua laporan hilang di Area A pada Desember 2026 (lokasi berulang / rawan)
+        Report::create([
+            'code' => 'TK-REKAP1',
+            'type' => 'lost',
+            'status' => 'hilang',
+            'item_name' => 'Helm Bogo Hitam',
+            'category_id' => $this->category->id,
+            'description' => 'Helm bogo kaca datar warna hitam',
+            'location' => 'Area A',
+            'event_date' => '2026-12-05',
+            'reporter_name' => 'Raka',
+            'reporter_contact' => '081234567891',
+        ]);
+
+        Report::create([
+            'code' => 'TK-REKAP2',
+            'type' => 'lost',
+            'status' => 'hilang',
+            'item_name' => 'Jas Hujan Biru',
+            'category_id' => $this->category->id,
+            'description' => 'Jas hujan setelan warna biru tua',
+            'location' => 'area a',
+            'event_date' => '2026-12-12',
+            'reporter_name' => 'Sinta',
+            'reporter_contact' => '081234567892',
+        ]);
+
+        // Satu laporan di bulan berbeda (November 2026) — tidak boleh masuk Desember
+        Report::create([
+            'code' => 'TK-NOV1',
+            'type' => 'lost',
+            'status' => 'hilang',
+            'item_name' => 'Payung Lipat Bulan Lalu',
+            'category_id' => $this->category->id,
+            'description' => 'Payung lipat warna abu-abu',
+            'location' => 'Area B',
+            'event_date' => '2026-11-20',
+            'reporter_name' => 'Tono',
+            'reporter_contact' => '081234567893',
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.reports.recap', ['bulan' => '2026-12']));
+
+        $response->assertStatus(200);
+        $response->assertSee('Rekapitulasi Bulanan Laporan Barang Hilang');
+        $response->assertSee('Area A');
+        $response->assertSee('Rawan / Berulang');
+        $response->assertSee('Helm Bogo Hitam');
+        $response->assertSee('Jas Hujan Biru');
+        $response->assertDontSee('Payung Lipat Bulan Lalu');
     }
 
     public function test_admin_dapat_mengubah_status_ke_dikembalikan_dan_mencatat_tanggal_pengembalian(): void

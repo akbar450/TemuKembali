@@ -15,10 +15,14 @@
         <div class="tk-container tk-header__inner">
             <a href="{{ route('admin.reports.index') }}" class="tk-brand">TemuKembali Admin</a>
             @auth
-                <form action="{{ route('admin.logout') }}" method="POST" class="m-0">
-                    @csrf
-                    <button type="submit" class="btn btn-tk-sekunder" style="min-height: 38px; padding: 0 14px; font-size: 14px;">Keluar</button>
-                </form>
+                <div class="d-flex align-items-center gap-2">
+                    <a href="{{ route('admin.reports.index') }}" class="btn btn-tk-sekunder d-none d-sm-inline-flex" style="min-height: 38px; padding: 0 12px; font-size: 14px;">Daftar</a>
+                    <a href="{{ route('admin.reports.recap') }}" class="btn btn-tk-sekunder" style="min-height: 38px; padding: 0 12px; font-size: 14px;">Rekap Bulanan</a>
+                    <form action="{{ route('admin.logout') }}" method="POST" class="m-0">
+                        @csrf
+                        <button type="submit" class="btn btn-tk-sekunder" style="min-height: 38px; padding: 0 14px; font-size: 14px;">Keluar</button>
+                    </form>
+                </div>
             @endauth
         </div>
     </header>

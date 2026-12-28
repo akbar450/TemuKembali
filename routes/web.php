@@ -37,6 +37,7 @@ Route::post('/admin/logout', [AuthController::class, 'logout'])->name('admin.log
 */
 Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::redirect('/', '/admin/laporan');
+    Route::get('/rekap', [AdminReportController::class, 'recap'])->name('reports.recap');
     Route::get('/laporan', [AdminReportController::class, 'index'])->name('reports.index');
     Route::get('/laporan/{code}', [AdminReportController::class, 'show'])->name('reports.show');
     Route::patch('/laporan/{code}/status', [AdminReportController::class, 'updateStatus'])->name('reports.update-status');

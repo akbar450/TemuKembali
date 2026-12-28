@@ -198,12 +198,86 @@ class PublicReportTest extends TestCase
 
         $report = Report::where('item_name', 'Headphone Sony Hitam')->first();
         $this->assertNotNull($report);
-        $this->assertEquals('hilang', $report->status);
+        $this->assertEquals('menunggu_konfirmasi', $report->status);
         $this->assertEquals('mahasiswa', $report->reporter_role);
         $this->assertEquals('2201010055', $report->reporter_id_number);
         $this->assertStringStartsWith('TK-', $report->code);
 
         $response->assertRedirect(route('report.success', $report->code));
+
+        $successResponse = $this->get(route('report.success', $report->code));
+        $successResponse->assertSee('Jika barang tidak ditemukan dalam waktu 24 jam sejak laporan dibuat, maka barang akan dianggap hilang.');
+    }
+
+    public function test_laporan_menunggu_konfirmasi_otomatis_menjadi_hilang_setelah_24_jam(): void
+    {
+        $report = Report::create([
+            'code' => 'TK-AUTO24',
+            'type' => 'lost',
+            'status' => 'menunggu_konfirmasi',
+            'item_name' => 'Kacamata Minus Hitam',
+            'category_id' => $this->category->id,
+            'description' => 'Kacamata frame hitam kotak dalam wadah abu-abu',
+            'location' => 'Ruang Kuliah B2',
+            'event_date' => now()->subDays(2)->format('Y-m-d'),
+            'reporter_name' => 'Rizky',
+            'reporter_contact' => '081234567890',
+        ]);
+
+        // Simulasikan laporan sudah melewati 24 jam
+        $report->forceFill(['created_at' => now()->subHours(25)])->saveQuietly();
+
+        $response = $this->get(route('report.show', $report->code));
+        $response->assertStatus(200);
+
+        $fresh = $report->fresh();
+        $this->assertEquals('hilang', $fresh->status);
+        $this->assertNotNull($fresh->lost_confirmed_at);
+    }
+
+    public function test_detail_publik_menampilkan_informasi_penemuan_dan_penyelesaian(): void
+    {
+        $foundReport = Report::create([
+            'code' => 'TK-TEMU1',
+            'type' => 'lost',
+            'status' => 'ditemukan',
+            'item_name' => 'Jam Tangan Casio',
+            'category_id' => $this->category->id,
+            'description' => 'Jam tangan digital warna hitam',
+            'location' => 'Musholla Kampus',
+            'found_location' => 'Pos Satpam Utama',
+            'found_at' => '2026-12-28 14:30:00',
+            'found_notes' => 'Diserahkan oleh mahasiswa setelah salat dzuhur.',
+            'event_date' => now()->format('Y-m-d'),
+            'reporter_name' => 'Ilham',
+            'reporter_contact' => '081111111111',
+        ]);
+
+        $response = $this->get(route('report.show', $foundReport->code));
+        $response->assertStatus(200);
+        $response->assertSee('Informasi Penemuan Barang');
+        $response->assertSee('Pos Satpam Utama');
+        $response->assertSee('Diserahkan oleh mahasiswa setelah salat dzuhur.');
+
+        $selfFound = Report::create([
+            'code' => 'TK-SELESAI1',
+            'type' => 'lost',
+            'status' => 'selesai',
+            'item_name' => 'Charger Laptop Asus',
+            'category_id' => $this->category->id,
+            'description' => 'Charger laptop warna hitam kabel panjang',
+            'location' => 'Perpustakaan',
+            'resolution_note' => 'Barang telah ditemukan oleh pemiliknya sendiri di kamar kos.',
+            'event_date' => now()->format('Y-m-d'),
+            'reporter_name' => 'Nadia',
+            'reporter_contact' => '082222222222',
+            'returned_at' => now(),
+        ]);
+
+        $resSelesai = $this->get(route('report.show', $selfFound->code));
+        $resSelesai->assertStatus(200);
+        $resSelesai->assertSee('Laporan Selesai');
+        $resSelesai->assertSee('Barang telah ditemukan oleh pemiliknya sendiri di kamar kos.');
     }
 
     public function test_pengunjung_dapat_membuat_laporan_temuan(): void

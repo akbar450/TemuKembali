@@ -3,48 +3,62 @@
 @section('title', 'Daftar Laporan')
 
 @section('content')
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h1 style="font-size: 1.5rem; margin-bottom: 0;">Kelola laporan</h1>
-        <span style="font-size: 14px; font-weight: 600; color: var(--tinta-redup);">
-            {{ $reports->total() }} hasil ditampilkan
-        </span>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h1 style="font-size: 1.5rem; margin-bottom: 0;">Kelola laporan</h1>
+            <span style="font-size: 14px; font-weight: 600; color: var(--tinta-redup);">
+                {{ $reports->total() }} hasil ditampilkan
+            </span>
+        </div>
+        <a href="{{ route('admin.reports.recap') }}" class="btn btn-tk-utama" style="min-height: 40px; padding: 0 16px; font-size: 14px;">
+            Lihat Rekap Bulanan
+        </a>
     </div>
 
     {{-- Ringkasan Statistik Laporan (Dashboard Cepat) --}}
     <div class="row g-2 mb-4">
-        <div class="col-6 col-lg-3">
+        <div class="col-6 col-md-4 col-lg">
             <a href="{{ route('admin.reports.index') }}" class="text-decoration-none d-block h-100" style="color: inherit;">
                 <div class="p-3 h-100 admin-stat-card" style="background: var(--kartu); border: 1.5px solid {{ empty($activeStatus) ? 'var(--biru)' : 'var(--garis)' }}; border-radius: var(--r-tag);">
                     <div style="font-size: 12px; font-weight: 700; color: var(--tinta-redup); text-transform: uppercase; letter-spacing: 0.5px;">Total Laporan</div>
                     <div style="font-size: 1.75rem; font-weight: 800; color: var(--tinta); margin-top: 4px;">{{ $stats['total'] }}</div>
-                    <div style="font-size: 12px; color: var(--tinta-redup); margin-top: 2px;">Semua data laporan</div>
+                    <div style="font-size: 12px; color: var(--tinta-redup); margin-top: 2px;">Semua data</div>
                 </div>
             </a>
         </div>
-        <div class="col-6 col-lg-3">
+        <div class="col-6 col-md-4 col-lg">
+            <a href="{{ route('admin.reports.index', ['status' => 'menunggu_konfirmasi']) }}" class="text-decoration-none d-block h-100" style="color: inherit;">
+                <div class="p-3 h-100 admin-stat-card" style="background: var(--kartu); border: 1.5px solid {{ $activeStatus === 'menunggu_konfirmasi' ? '#C99A2E' : 'var(--garis)' }}; border-radius: var(--r-tag);">
+                    <div style="font-size: 12px; font-weight: 700; color: #9C7212; text-transform: uppercase; letter-spacing: 0.5px;">Konfirmasi 24 Jam</div>
+                    <div style="font-size: 1.75rem; font-weight: 800; color: var(--tinta); margin-top: 4px;">{{ $stats['menunggu_konfirmasi'] }}</div>
+                    <div style="font-size: 12px; color: var(--tinta-redup); margin-top: 2px;">Perlu hubungi pelapor</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-4 col-lg">
             <a href="{{ route('admin.reports.index', ['status' => 'hilang']) }}" class="text-decoration-none d-block h-100" style="color: inherit;">
                 <div class="p-3 h-100 admin-stat-card" style="background: var(--kartu); border: 1.5px solid {{ $activeStatus === 'hilang' ? 'var(--tag-hilang)' : 'var(--garis)' }}; border-radius: var(--r-tag);">
                     <div style="font-size: 12px; font-weight: 700; color: #b7791f; text-transform: uppercase; letter-spacing: 0.5px;">Barang Hilang</div>
                     <div style="font-size: 1.75rem; font-weight: 800; color: var(--tinta); margin-top: 4px;">{{ $stats['hilang'] }}</div>
-                    <div style="font-size: 12px; color: var(--tinta-redup); margin-top: 2px;">Sedang dicari pemilik</div>
+                    <div style="font-size: 12px; color: var(--tinta-redup); margin-top: 2px;">Terkonfirmasi hilang</div>
                 </div>
             </a>
         </div>
-        <div class="col-6 col-lg-3">
+        <div class="col-6 col-md-6 col-lg">
             <a href="{{ route('admin.reports.index', ['status' => 'ditemukan']) }}" class="text-decoration-none d-block h-100" style="color: inherit;">
                 <div class="p-3 h-100 admin-stat-card" style="background: var(--kartu); border: 1.5px solid {{ $activeStatus === 'ditemukan' ? 'var(--tag-ditemukan)' : 'var(--garis)' }}; border-radius: var(--r-tag);">
                     <div style="font-size: 12px; font-weight: 700; color: #276749; text-transform: uppercase; letter-spacing: 0.5px;">Barang Ditemukan</div>
                     <div style="font-size: 1.75rem; font-weight: 800; color: var(--tinta); margin-top: 4px;">{{ $stats['ditemukan'] }}</div>
-                    <div style="font-size: 12px; color: var(--tinta-redup); margin-top: 2px;">Tersimpan di pos satpam</div>
+                    <div style="font-size: 12px; color: var(--tinta-redup); margin-top: 2px;">Tersimpan di pos</div>
                 </div>
             </a>
         </div>
-        <div class="col-6 col-lg-3">
+        <div class="col-12 col-md-6 col-lg">
             <a href="{{ route('admin.reports.index', ['status' => 'dikembalikan']) }}" class="text-decoration-none d-block h-100" style="color: inherit;">
-                <div class="p-3 h-100 admin-stat-card" style="background: var(--kartu); border: 1.5px solid {{ $activeStatus === 'dikembalikan' ? 'var(--biru)' : 'var(--garis)' }}; border-radius: var(--r-tag);">
-                    <div style="font-size: 12px; font-weight: 700; color: var(--biru); text-transform: uppercase; letter-spacing: 0.5px;">Dikembalikan</div>
-                    <div style="font-size: 1.75rem; font-weight: 800; color: var(--tinta); margin-top: 4px;">{{ $stats['dikembalikan'] }}</div>
-                    <div style="font-size: 12px; color: var(--tinta-redup); margin-top: 2px;">Selesai diserahkan</div>
+                <div class="p-3 h-100 admin-stat-card" style="background: var(--kartu); border: 1.5px solid {{ in_array($activeStatus, ['dikembalikan', 'selesai']) ? 'var(--biru)' : 'var(--garis)' }}; border-radius: var(--r-tag);">
+                    <div style="font-size: 12px; font-weight: 700; color: var(--biru); text-transform: uppercase; letter-spacing: 0.5px;">Dikembalikan / Selesai</div>
+                    <div style="font-size: 1.75rem; font-weight: 800; color: var(--tinta); margin-top: 4px;">{{ $stats['dikembalikan'] + $stats['selesai'] }}</div>
+                    <div style="font-size: 12px; color: var(--tinta-redup); margin-top: 2px;">Kasus tuntas</div>
                 </div>
             </a>
         </div>
@@ -73,9 +87,11 @@
             <div class="col-6 col-md-2">
                 <select name="status" class="form-select">
                     <option value="">Semua status</option>
+                    <option value="menunggu_konfirmasi" {{ $activeStatus === 'menunggu_konfirmasi' ? 'selected' : '' }}>Menunggu Konfirmasi</option>
                     <option value="hilang" {{ $activeStatus === 'hilang' ? 'selected' : '' }}>Hilang</option>
                     <option value="ditemukan" {{ $activeStatus === 'ditemukan' ? 'selected' : '' }}>Ditemukan</option>
                     <option value="dikembalikan" {{ $activeStatus === 'dikembalikan' ? 'selected' : '' }}>Dikembalikan</option>
+                    <option value="selesai" {{ $activeStatus === 'selesai' ? 'selected' : '' }}>Selesai</option>
                 </select>
             </div>
             <div class="col-12 col-md-2 d-flex gap-1">
