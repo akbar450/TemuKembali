@@ -11,13 +11,12 @@ Dokumen ini merupakan dokumentasi final keamanan terintegrasi untuk sistem **Tem
 |---|---|---|
 | **Publik** | Judul barang, kategori, lokasi umum, tanggal kejadian, status laporan | Ditampilkan bebas tanpa login; seluruh output blade di-*escape* otomatis (`{{ }}`) untuk mencegah XSS. |
 | **Rahasia / Sensitif** | `claim_pin`, `secret_note`, `reporter_id_number` (NIM/NIK), `reporter_contact` | Tidak pernah ditampilkan ke publik. Dienkripsi di level aplikasi menggunakan **AES-256-CBC** (`SafeEncrypted` cast) sebelum disimpan ke PostgreSQL. |
-| **Kredensial Sistem** | Password akun admin/petugas/pimpinan, `APP_KEY`, `DB_PASSWORD` | Password di-hash dengan **Bcrypt**. Kunci & password hanya disimpan pada *Environment Variables* Render (tidak pernah ada di repositori Git). |
+| **Kredensial Sistem** | Password akun admin/petugas, `APP_KEY`, `DB_PASSWORD` | Password di-hash dengan **Bcrypt**. Kunci & password hanya disimpan pada *Environment Variables* Render (tidak pernah ada di repositori Git). |
 
 ### 1.2 Kebijakan Kontrol Akses (RBAC & Prinsip *Least Privilege*)
 Setiap akun pengelola dibatasi hak aksesnya sesuai peran pada tabel `users.role`:
-1. **`admin` (Admin Utama):** Hak akses penuh (kelola laporan, ubah status, koreksi data, hapus permanen, lihat Rekap Bulanan, Audit Log, serta Monitoring & Backup/Restore).
-2. **`petugas` (Petugas Pos):** Hak akses operasional harian (lihat laporan, ubah status termasuk isi lokasi/waktu penemuan & konfirmasi 24 jam, koreksi data, lihat Rekap Bulanan). **Ditolak (HTTP 403)** untuk menghapus laporan permanen, melihat Audit Log, maupun mengunduh/restore backup.
-3. **`pimpinan` (Pimpinan / Atasan):** Hak akses baca dan evaluasi (*read-only*). Diarahkan ke **Rekapitulasi Bulanan** (`/admin/rekap`) dan dapat membaca daftar laporan tanpa izin mengubah atau menghapus data.
+1. **`admin` (Admin Utama):** Hak akses penuh (kelola laporan, ubah status, koreksi data, hapus permanen, lihat Rekap Bulanan, Audit Log, Monitoring & Backup/Restore, serta Kelola Pengguna).
+2. **`petugas` (Petugas Pos):** Hak akses operasional harian (lihat laporan, ubah status termasuk isi lokasi/waktu penemuan & konfirmasi 24 jam, koreksi data, lihat & cetak PDF Rekap Bulanan untuk pimpinan). **Ditolak (HTTP 403)** untuk menghapus laporan permanen, melihat Audit Log, mengunduh/restore backup, maupun mengelola pengguna.
 
 Seluruh percobaan akses tidak sah (`HTTP 403`) serta aktivitas autentikasi (`login_berhasil`, `login_gagal`, `logout`) otomatis dicatat ke tabel `audit_logs` beserta IP address dan timestamp WITA.
 
@@ -59,7 +58,7 @@ Hasil verifikasi *response headers* langsung dari `https://temukembali-app.onren
 Total: **34 Test Cases / 240+ Assertions Lulus 100%** (dijalankan melalui `php artisan test`):
 * **Privasi & Anti-Spam:** Data pelapor (nama, NIM/NIK, kontak, PIN, `secret_note`) terbukti tidak muncul pada halaman publik; bot terjebak *honeypot* `telepon_kantor`; rate limit form publik (`10/jam`) & login admin (`5/menit`) aktif.
 * **Kriptografi & Enkripsi Kolom:** Data mentah di database untuk `claim_pin`, `secret_note`, `reporter_id_number`, dan `reporter_contact` terverifikasi tersimpan sebagai *ciphertext* AES-256-CBC, sekaligus tetap kompatibel membaca baris lama plaintext.
-* **RBAC & Audit Trail:** Pengujian memastikan peran `petugas` menerima `HTTP 403` saat mencoba menghapus laporan/membuka Audit Log/Monitoring, dan peran `pimpinan` menerima `HTTP 403` saat mencoba memodifikasi status; seluruh aktivitas dan penolakan tercatat di `audit_logs`.
+* **RBAC & Audit Trail:** Pengujian memastikan peran `petugas` diizinkan mengelola laporan serta membuka/mencetak Rekap Bulanan, dan menerima `HTTP 403` saat mencoba menghapus laporan, membuka Audit Log, Monitoring/Backup, atau Kelola Pengguna; seluruh aktivitas dan penolakan tercatat di `audit_logs`.
 * **Monitoring, Backup, & Restore:** Pengujian memverifikasi endpoint `/health`, deteksi anomali login gagal (`>= 3` kali dalam 1 jam), unduhan backup JSON dengan hash `integrity_sha256`, penolakan file backup yang dimanipulasi, serta pemulihan laporan yang terhapus melalui fitur restore.
 
 ### 3.3 Temuan Audit Operasional & Mitigasi

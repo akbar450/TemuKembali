@@ -7,7 +7,7 @@
         <div>
             <h1 style="font-size: 1.5rem; margin-bottom: 2px;">Kelola Pengguna & Peran (IAM)</h1>
             <p style="font-size: 14px; color: var(--tinta-redup); margin-bottom: 0;">
-                Buat akun petugas pos atau pimpinan kampus dengan hak akses sesuai prinsip <em>least privilege</em>.
+                Buat akun petugas pos atau admin utama dengan hak akses sesuai prinsip <em>least privilege</em>.
             </p>
         </div>
         <a href="{{ route('admin.reports.index') }}" class="btn btn-tk-sekunder" style="min-height: 38px; padding: 0 14px; font-size: 14px;">
@@ -57,13 +57,10 @@
                             class="form-select @error('role') is-invalid @enderror"
                             required>
                         <option value="petugas" {{ old('role', 'petugas') === 'petugas' ? 'selected' : '' }}>
-                            Petugas Pos (Kelola laporan & status, tanpa hapus permanen)
-                        </option>
-                        <option value="pimpinan" {{ old('role') === 'pimpinan' ? 'selected' : '' }}>
-                            Pimpinan (Baca rekap bulanan & laporan saja)
+                            Petugas Pos (Kelola laporan & cetak rekap bulanan, tanpa hapus/audit)
                         </option>
                         <option value="admin" {{ old('role') === 'admin' ? 'selected' : '' }}>
-                            Admin Utama (Akses penuh termasuk Audit Log & Monitoring)
+                            Admin Utama (Akses penuh termasuk Audit Log, Monitoring & Pengguna)
                         </option>
                     </select>
                     @error('role')

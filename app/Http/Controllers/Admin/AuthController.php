@@ -51,11 +51,7 @@ class AuthController extends Controller
                 request: $request,
             );
 
-            $defaultRedirect = $user && $user->hasRole(\App\Models\User::ROLE_PIMPINAN)
-                ? route('admin.reports.recap')
-                : route('admin.reports.index');
-
-            return redirect()->intended($defaultRedirect);
+            return redirect()->intended(route('admin.reports.index'));
         }
 
         AuditLog::record(

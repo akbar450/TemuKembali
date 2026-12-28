@@ -27,8 +27,8 @@
 * **Tampilan Tag Tiket (Design System):** Kartu laporan bergaya label karcis pos barang hilang dengan stub warna status, garis putus-putus, dan takik robekan yang responsif (termasuk penyesuaian teks status panjang seperti *"Dikembalikan"* agar tetap rapi di dalam frame).
 * **Privasi Terjamin:** Nama, peran pelapor, NIM/NIK, kontak, dan ciri rahasia tidak pernah ditampilkan di halaman publik; detail laporan hanya menampilkan petunjuk pengambilan barang di pos satpam kampus.
 
-### 🛡️ Admin & Pengelola (Petugas Kampus, Admin Utama, Pimpinan)
-* **Login Aman & RBAC (*Least Privilege*):** Akses panel aman di `/admin/login` tanpa registrasi publik, dilindungi pembatasan laju (*rate limiting* 5 percobaan/menit) terhadap serangan *brute force*, dengan 3 peran (`admin`, `petugas`, dan `pimpinan`).
+### 🛡️ Admin & Pengelola (Admin Utama & Petugas Pos)
+* **Login Aman & RBAC (*Least Privilege*):** Akses panel aman di `/admin/login` tanpa registrasi publik, dilindungi pembatasan laju (*rate limiting* 5 percobaan/menit) terhadap serangan *brute force*, dengan 2 peran (`admin` dan `petugas`).
 * **Tabel Kelola Laporan & Konfirmasi 24 Jam:** Laporan kehilangan berstatus awal `menunggu_konfirmasi` (otomatis menjadi `hilang` setelah 24 jam). Admin dapat menghubungi pelapor terlebih dahulu atau menandai `selesai` jika barang ditemukan sendiri oleh pemiliknya.
 * **Keterangan Lokasi & Waktu Penemuan:** Saat mengubah status barang dari `hilang` ke `ditemukan`, petugas wajib mengisi **Lokasi penemuan**, **Waktu penemuan**, dan **Keterangan tambahan** yang langsung tampil pada detail laporan publik.
 * **Rekapitulasi Bulanan & Evaluasi Lokasi Rawan:** Halaman `/admin/rekap` menyajikan laporan bulanan barang hilang per lokasi dan kategori, otomatis menandai lokasi berulang (`>= 2` kejadian) sebagai **Rawan / Berulang**, lengkap dengan fitur cetak PDF untuk atasan.
@@ -131,7 +131,7 @@ php vendor/phpunit/phpunit/phpunit
 **Cakupan Tes (34/34 Passed - 100%, 240+ assertions):**
 - Hak akses tamu ke beranda, pencarian, filter kategori, filter beranda, filter status, serta alur konfirmasi 24 jam.
 - Privasi data pelapor & enkripsi kolom sensitif AES-256-CBC (termasuk kompatibilitas mundur data lama plaintext) serta verifikasi header HSTS.
-- Kontrol akses berbasis peran (RBAC `admin`, `petugas`, `pimpinan`), Audit Log aktivitas, dan pencatatan penolakan akses (`HTTP 403`).
+- Kontrol akses berbasis peran (RBAC `admin` dan `petugas`), Audit Log aktivitas, dan pencatatan penolakan akses (`HTTP 403`).
 - Rekapitulasi bulanan barang hilang & identifikasi lokasi rawan, validasi wajib detail penemuan (`ditemukan`) dan penyelesaian (`selesai`).
 - Endpoint `/health`, sistem alerting anomali login gagal, serta backup JSON & restore terverifikasi SHA-256.
 

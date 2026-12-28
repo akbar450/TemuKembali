@@ -19,12 +19,10 @@ class User extends Authenticatable
 
     public const ROLE_ADMIN = 'admin';
     public const ROLE_PETUGAS = 'petugas';
-    public const ROLE_PIMPINAN = 'pimpinan';
 
     public const ROLES = [
         self::ROLE_ADMIN => 'Admin Utama',
         self::ROLE_PETUGAS => 'Petugas Pos',
-        self::ROLE_PIMPINAN => 'Pimpinan',
     ];
 
     protected $attributes = [

@@ -466,20 +466,13 @@ class AdminTest extends TestCase
         $page->assertDontSee('Pengguna berhasil masuk dengan peran');
     }
 
-    public function test_rbac_least_privilege_untuk_petugas_dan_pimpinan(): void
+    public function test_rbac_least_privilege_untuk_petugas_pos(): void
     {
         $petugas = User::create([
             'name' => 'Petugas Pos 1',
             'email' => 'petugas@kampus.ac.id',
             'role' => User::ROLE_PETUGAS,
             'password' => Hash::make('petugas123'),
-        ]);
-
-        $pimpinan = User::create([
-            'name' => 'Wakil Rektor',
-            'email' => 'pimpinan@kampus.ac.id',
-            'role' => User::ROLE_PIMPINAN,
-            'password' => Hash::make('pimpinan123'),
         ]);
 
         $report = Report::create([
@@ -495,38 +488,27 @@ class AdminTest extends TestCase
             'reporter_contact' => '081234567890',
         ]);
 
-        // 1. Petugas Pos boleh kelola laporan & ubah status, tetapi dilarang hapus & buka Audit Log
+        // Petugas Pos boleh kelola laporan, ubah status, & buka Rekap Bulanan
+        $this->actingAs($petugas)->get(route('admin.reports.recap'))->assertStatus(200);
+
         $petugasShow = $this->actingAs($petugas)->get(route('admin.reports.show', $report->code));
         $petugasShow->assertStatus(200);
         $petugasShow->assertSee('Simpan status');
         $petugasShow->assertDontSee('Hapus laporan');
         $petugasShow->assertDontSee('Audit Log');
 
+        $this->actingAs($petugas)->patch(route('admin.reports.update-status', $report->code), [
+            'status' => 'dikembalikan',
+        ])->assertRedirect();
+        $this->assertEquals('dikembalikan', $report->fresh()->status);
+
+        // Petugas Pos ditolak (403) untuk hapus laporan, Audit Log, Monitoring, & Kelola Pengguna
         $this->actingAs($petugas)->get(route('admin.audit-logs.index'))->assertStatus(403);
+        $this->actingAs($petugas)->get(route('admin.monitoring.index'))->assertStatus(403);
+        $this->actingAs($petugas)->get(route('admin.users.index'))->assertStatus(403);
         $this->actingAs($petugas)->delete(route('admin.reports.destroy', $report->code))->assertStatus(403);
         $this->assertDatabaseHas('reports', ['code' => 'TK-RBAC1']);
         $this->assertDatabaseHas('audit_logs', ['action' => 'akses_ditolak', 'actor_email' => 'petugas@kampus.ac.id']);
-
-        // 2. Login Pimpinan diarahkan ke Rekap Bulanan dan hanya memiliki akses baca
-        $this->post(route('admin.login.submit'), [
-            'email' => 'pimpinan@kampus.ac.id',
-            'password' => 'pimpinan123',
-        ])->assertRedirect(route('admin.reports.recap'));
-
-        $this->actingAs($pimpinan)->get(route('admin.reports.recap'))->assertStatus(200);
-
-        $pimpinanShow = $this->actingAs($pimpinan)->get(route('admin.reports.show', $report->code));
-        $pimpinanShow->assertStatus(200);
-        $pimpinanShow->assertSee('hanya memiliki akses baca');
-        $pimpinanShow->assertDontSee('Simpan status');
-        $pimpinanShow->assertDontSee('Hapus laporan');
-
-        $this->actingAs($pimpinan)->patch(route('admin.reports.update-status', $report->code), [
-            'status' => 'dikembalikan',
-        ])->assertStatus(403);
-        $this->actingAs($pimpinan)->delete(route('admin.reports.destroy', $report->code))->assertStatus(403);
-        $this->actingAs($pimpinan)->get(route('admin.audit-logs.index'))->assertStatus(403);
-        $this->assertEquals('hilang', $report->fresh()->status);
     }
 
     public function test_health_endpoint_dan_monitoring_alert_berfungsi(): void
@@ -615,7 +597,7 @@ class AdminTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'restore_backup']);
     }
 
-    public function test_admin_dapat_mengelola_pengguna_petugas_dan_pimpinan(): void
+    public function test_admin_dapat_mengelola_pengguna_dan_peran_rbac(): void
     {
         // Admin dapat membuka halaman Kelola Pengguna
         $this->actingAs($this->admin)->get(route('admin.users.index'))
@@ -644,11 +626,17 @@ class AdminTest extends TestCase
             'password' => 'rahasia123',
         ])->assertStatus(403);
 
-        // Admin dapat mengubah peran petugas -> pimpinan
+        // Hanya 2 role yang valid (peran selain admin/petugas ditolak)
         $this->actingAs($this->admin)->patch(route('admin.users.update-role', $petugasBaru), [
-            'role' => User::ROLE_PIMPINAN,
+            'role' => 'pimpinan',
+        ])->assertSessionHasErrors('role');
+        $this->assertEquals(User::ROLE_PETUGAS, $petugasBaru->fresh()->role);
+
+        // Admin dapat mengubah peran petugas -> admin
+        $this->actingAs($this->admin)->patch(route('admin.users.update-role', $petugasBaru), [
+            'role' => User::ROLE_ADMIN,
         ])->assertSessionHas('sukses');
-        $this->assertEquals(User::ROLE_PIMPINAN, $petugasBaru->fresh()->role);
+        $this->assertEquals(User::ROLE_ADMIN, $petugasBaru->fresh()->role);
 
         // Admin tidak boleh menurunkan peran atau menghapus akunnya sendiri
         $this->actingAs($this->admin)->patch(route('admin.users.update-role', $this->admin), [
