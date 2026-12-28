@@ -32,25 +32,31 @@
                                autocomplete="username">
                     </div>
 
-                    <div class="form-group mb-3">
+                    <div class="form-group mb-4">
                         <label for="password" class="form-label">Password</label>
-                        <input type="password" 
-                               id="password" 
-                               name="password" 
-                               class="form-control" 
-                               required 
-                               autocomplete="current-password">
-                    </div>
-
-                    <div class="d-flex align-items-center justify-content-between mb-4">
-                        <div class="form-check d-flex align-items-center gap-2 m-0">
-                            <input class="form-check-input mt-0" 
-                                   type="checkbox" 
-                                   id="togglePassword" 
-                                   style="cursor: pointer; width: 16px; height: 16px;">
-                            <label class="form-check-label" for="togglePassword" style="font-size: 13.5px; color: var(--tinta-redup); cursor: pointer; user-select: none;">
-                                Lihat password
-                            </label>
+                        <div class="position-relative">
+                            <input type="password" 
+                                   id="password" 
+                                   name="password" 
+                                   class="form-control" 
+                                   style="padding-right: 46px;"
+                                   required 
+                                   autocomplete="current-password">
+                            <button type="button"
+                                    id="togglePassword"
+                                    aria-label="Lihat password"
+                                    aria-pressed="false"
+                                    title="Lihat password"
+                                    style="position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: none; border-radius: var(--r-kontrol); color: var(--tinta-redup); cursor: pointer;">
+                                <svg id="icon-eye-show" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                                <svg id="icon-eye-hide" class="d-none" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                                </svg>
+                            </button>
                         </div>
                     </div>
 
@@ -68,12 +74,21 @@
     document.addEventListener('DOMContentLoaded', function () {
         const toggleBtn = document.getElementById('togglePassword');
         const passInput = document.getElementById('password');
-        if (toggleBtn && passInput) {
-            toggleBtn.addEventListener('change', function () {
-                passInput.type = this.checked ? 'text' : 'password';
+        const iconShow = document.getElementById('icon-eye-show');
+        const iconHide = document.getElementById('icon-eye-hide');
+
+        if (toggleBtn && passInput && iconShow && iconHide) {
+            toggleBtn.addEventListener('click', function () {
+                const isHidden = passInput.type === 'password';
+                passInput.type = isHidden ? 'text' : 'password';
+                iconShow.classList.toggle('d-none', isHidden);
+                iconHide.classList.toggle('d-none', !isHidden);
+                toggleBtn.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+                const label = isHidden ? 'Sembunyikan password' : 'Lihat password';
+                toggleBtn.setAttribute('aria-label', label);
+                toggleBtn.setAttribute('title', label);
             });
         }
     });
 </script>
 @endpush
-
