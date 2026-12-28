@@ -7,7 +7,7 @@
     <title>{{ isset($title) ? $title . ' — ' : '' }}Admin TemuKembali</title>
     <link rel="stylesheet" href="{{ asset('assets/css/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/tokens.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/base.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/base.css') }}?v=2">
     <link rel="stylesheet" href="{{ asset('assets/css/components.css') }}?v=5">
 </head>
 <body>

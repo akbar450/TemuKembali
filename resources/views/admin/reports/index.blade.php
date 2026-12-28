@@ -67,12 +67,12 @@
     {{-- Filter & Pencarian --}}
     <form action="{{ route('admin.reports.index') }}" method="GET" class="mb-4">
         <div class="row g-2">
-            <div class="col-12 col-md-5">
+            <div class="col-12 col-md-4">
                 <input type="search" 
                        name="q" 
                        value="{{ $keyword }}" 
                        class="form-control" 
-                       placeholder="Cari kode, nama barang, atau nama pelapor...">
+                       placeholder="Cari kode, nama barang, atau pelapor...">
             </div>
             <div class="col-6 col-md-3">
                 <select name="kategori" class="form-select">
@@ -84,7 +84,7 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-3">
                 <select name="status" class="form-select">
                     <option value="">Semua status</option>
                     <option value="menunggu_konfirmasi" {{ $activeStatus === 'menunggu_konfirmasi' ? 'selected' : '' }}>Menunggu Konfirmasi</option>

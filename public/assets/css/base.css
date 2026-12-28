@@ -143,6 +143,11 @@ a:hover {
   transition: border-color 0.18s ease, outline-color 0.18s ease;
 }
 
+.form-select {
+  padding-right: 2.5rem;
+  text-overflow: ellipsis;
+}
+
 textarea.form-control {
   min-height: 110px;
   resize: vertical;
