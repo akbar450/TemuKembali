@@ -27,21 +27,18 @@
 * **Tampilan Tag Tiket (Design System):** Kartu laporan bergaya label karcis pos barang hilang dengan stub warna status, garis putus-putus, dan takik robekan yang responsif (termasuk penyesuaian teks status panjang seperti *"Dikembalikan"* agar tetap rapi di dalam frame).
 * **Privasi Terjamin:** Nama, peran pelapor, NIM/NIK, kontak, dan ciri rahasia tidak pernah ditampilkan di halaman publik; detail laporan hanya menampilkan petunjuk pengambilan barang di pos satpam kampus.
 
-### 🛡️ Admin (Petugas Kampus)
-* **Login Khusus Petugas:** Akses panel aman di `/admin/login` tanpa registrasi publik, dilindungi pembatasan laju (*rate limiting* 5 percobaan/menit) terhadap serangan *brute force*.
-* **Tabel Kelola Laporan:** Tampilan responsif (baris ringkas di mobile, tabel lengkap di layar desktop $\ge$ 900px) dilengkapi pencarian kata kunci dan filter kategori/status yang dieksekusi melalui tombol filter.
-* **Verifikasi Kepemilikan Sah:** Petugas dapat mencocokkan PIN Verifikasi dan membaca Ciri Rahasia pada panel admin untuk memastikan barang diserahkan kepada pemilik yang sah.
-* **Kontak Pelapor Langsung:** Tombol 1-klik untuk langsung menghubungi WhatsApp atau email pelapor asli.
-* **Aturan Alur Status Ketat (PRD Section 6):**
-  - `hilang` $\rightarrow$ dapat diubah ke `ditemukan` atau `dikembalikan`.
-  - `ditemukan` $\rightarrow$ hanya dapat diubah ke `dikembalikan`.
-  - `dikembalikan` $\rightarrow$ status akhir terkunci permanen, otomatis mencatat waktu pengembalian (`returned_at`).
-* **Koreksi Data & Hapus:** Koreksi typo pada laporan atau hapus laporan dengan `<dialog>` konfirmasi native.
+### 🛡️ Admin & Pengelola (Petugas Kampus, Admin Utama, Pimpinan)
+* **Login Aman & RBAC (*Least Privilege*):** Akses panel aman di `/admin/login` tanpa registrasi publik, dilindungi pembatasan laju (*rate limiting* 5 percobaan/menit) terhadap serangan *brute force*, dengan 3 peran (`admin`, `petugas`, dan `pimpinan`).
+* **Tabel Kelola Laporan & Konfirmasi 24 Jam:** Laporan kehilangan berstatus awal `menunggu_konfirmasi` (otomatis menjadi `hilang` setelah 24 jam). Admin dapat menghubungi pelapor terlebih dahulu atau menandai `selesai` jika barang ditemukan sendiri oleh pemiliknya.
+* **Keterangan Lokasi & Waktu Penemuan:** Saat mengubah status barang dari `hilang` ke `ditemukan`, petugas wajib mengisi **Lokasi penemuan**, **Waktu penemuan**, dan **Keterangan tambahan** yang langsung tampil pada detail laporan publik.
+* **Rekapitulasi Bulanan & Evaluasi Lokasi Rawan:** Halaman `/admin/rekap` menyajikan laporan bulanan barang hilang per lokasi dan kategori, otomatis menandai lokasi berulang (`>= 2` kejadian) sebagai **Rawan / Berulang**, lengkap dengan fitur cetak PDF untuk atasan.
+* **Audit Log, Monitoring & Backup/Restore:** Admin Utama dapat memantau riwayat aktivitas (`audit_logs`), melihat metrik kesehatan & alerting (`/admin/monitoring`, endpoint `/health`), serta mengunduh/memulihkan backup JSON terverifikasi **SHA-256**.
 
 ### 🔒 Keamanan & Ketahanan Sistem
 * **Anti-Klaim Palsu:** Sistem PIN Verifikasi dan catatan rahasia (*secret note*) yang hanya dapat diakses oleh petugas kampus.
-* **HTTP Security Headers:** Middleware kustom yang menerapkan header `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, dan `Permissions-Policy`.
-* **Reverse Proxy Trust:** Mendukung terminasi SSL dan header proxy Render Cloud (`trustProxies('*')`) untuk memastikan pendeteksian IP dan HTTPS yang akurat.
+* **Enkripsi Kolom Sensitif (AES-256-CBC):** Kolom `claim_pin`, `secret_note`, `reporter_id_number`, dan `reporter_contact` dienkripsi di database menggunakan `SafeEncrypted` cast.
+* **HTTP Security Headers & HSTS:** Middleware [SecurityHeaders](app/Http/Middleware/SecurityHeaders.php) menerapkan `Strict-Transport-Security` (HSTS), `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, dan `Permissions-Policy`.
+* **Reverse Proxy Trust & Force HTTPS:** Mendukung terminasi SSL dan header proxy Render Cloud (`trustProxies('*')`) serta pemaksaan skema `https` di lingkungan produksi.
 
 ---
 
@@ -131,21 +128,19 @@ php artisan test
 php vendor/phpunit/phpunit/phpunit
 ```
 
-**Cakupan Tes (21/21 Passed - 100%, 97 assertions):**
-- Hak akses tamu ke beranda, pencarian, filter kategori, filter beranda, dan filter status.
-- Pemfilteran chip kategori di beranda dengan pembaruan dinamis dan penanganan *empty state*.
-- Privasi data pelapor (nama, peran, NIM/NIK, kontak, PIN, dan ciri rahasia) tidak bocor di halaman publik.
-- Validasi input & penolakan bot melalui spam honeypot (`telepon_kantor`).
-- Autentikasi admin, proteksi laju percobaan login (*rate limiting* anti-brute force), kegagalan login dengan pesan umum, dan proteksi middleware.
-- Validasi transisi status sesuai PRD dan penguncian status `dikembalikan`.
-- Pengubahan isi laporan, verifikasi identitas (peran & NIM/NIK), PIN/ciri rahasia, dan penghapusan laporan oleh admin.
+**Cakupan Tes (34/34 Passed - 100%, 240+ assertions):**
+- Hak akses tamu ke beranda, pencarian, filter kategori, filter beranda, filter status, serta alur konfirmasi 24 jam.
+- Privasi data pelapor & enkripsi kolom sensitif AES-256-CBC (termasuk kompatibilitas mundur data lama plaintext) serta verifikasi header HSTS.
+- Kontrol akses berbasis peran (RBAC `admin`, `petugas`, `pimpinan`), Audit Log aktivitas, dan pencatatan penolakan akses (`HTTP 403`).
+- Rekapitulasi bulanan barang hilang & identifikasi lokasi rawan, validasi wajib detail penemuan (`ditemukan`) dan penyelesaian (`selesai`).
+- Endpoint `/health`, sistem alerting anomali login gagal, serta backup JSON & restore terverifikasi SHA-256.
 
 ---
 
-## 6. Panduan Deployment Cloud (Render & Supabase)
+## 6. Dokumentasi Keamanan, Sertifikat TLS, & Runbook Cloud
 
-Panduan konfigurasi langkah-demi-langkah, variabel lingkungan (`render.yaml`), dan koneksi database Supabase dapat dibaca secara lengkap pada:
-👉 **[DEPLOYMENT.md](DEPLOYMENT.md)**
+* **Keamanan, Security Policy, Inventaris TLS, Hasil Uji, & Runbook:** Baca **[DOKUMENTASI_KEAMANAN_CLOUD.md](DOKUMENTASI_KEAMANAN_CLOUD.md)**.
+* **Panduan Deployment Render & Supabase (internal):** `DEPLOYMENT.md`.
 
 ---
 

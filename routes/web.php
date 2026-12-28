@@ -4,7 +4,6 @@ use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\MonitoringController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
-use App\Http\Controllers\HealthController;
 use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 
@@ -14,7 +13,6 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 Route::get('/', [ReportController::class, 'home'])->name('home');
-Route::get('/health', HealthController::class)->name('health');
 Route::get('/laporan', [ReportController::class, 'index'])->name('report.index');
 Route::get('/lapor', [ReportController::class, 'create'])->name('report.create');
 Route::post('/lapor', [ReportController::class, 'store'])
