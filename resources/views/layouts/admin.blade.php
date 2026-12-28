@@ -8,28 +8,35 @@
     <link rel="stylesheet" href="{{ asset('assets/css/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/tokens.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/base.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/components.css') }}?v=3">
+    <link rel="stylesheet" href="{{ asset('assets/css/components.css') }}?v=4">
 </head>
 <body>
     <header class="tk-header">
         <div class="container-fluid px-3 px-lg-4 tk-header__inner">
-            <a href="{{ route('admin.reports.index') }}" class="tk-brand">TemuKembali Admin</a>
-            @auth
-                <button type="button"
-                        class="btn btn-tk-sekunder d-lg-none admin-menu-toggle"
-                        id="admin-sidebar-toggle"
-                        aria-controls="admin-sidebar"
-                        aria-expanded="false"
-                        style="min-height: 38px; padding: 0 12px; font-size: 14px;">
-                    ☰ Menu
-                </button>
-            @endauth
+            <div class="d-flex align-items-center gap-2">
+                @auth
+                    <button type="button"
+                            class="admin-hamburger-btn admin-menu-toggle"
+                            id="admin-sidebar-toggle"
+                            aria-controls="admin-sidebar"
+                            aria-expanded="true"
+                            aria-label="Buka atau tutup menu sidebar"
+                            title="Buka atau tutup sidebar">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                @endauth
+                <a href="{{ route('admin.reports.index') }}" class="tk-brand">TemuKembali Admin</a>
+            </div>
         </div>
     </header>
 
     @auth
         <div class="admin-sidebar-backdrop" id="admin-sidebar-backdrop"></div>
-        <div class="admin-shell">
+        <div class="admin-shell" id="admin-shell">
             <aside class="admin-sidebar" id="admin-sidebar" aria-label="Menu Navigasi Admin">
                 <div class="admin-sidebar__profile">
                     <div class="admin-sidebar__name">{{ auth()->user()->name }}</div>
@@ -73,7 +80,7 @@
             </aside>
 
             <div class="admin-content-area">
-                <main class="tk-container my-4">
+                <main class="tk-container my-4" id="admin-page-content">
                     @if (session('sukses'))
                         <div class="notifikasi notifikasi--sukses" role="alert">
                             {{ session('sukses') }}
@@ -103,7 +110,7 @@
         </main>
     @endauth
 
-    <script src="{{ asset('assets/js/app.js') }}?v=3"></script>
+    <script src="{{ asset('assets/js/app.js') }}?v=4"></script>
     @stack('scripts')
 </body>
 </html>

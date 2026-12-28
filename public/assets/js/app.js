@@ -64,27 +64,47 @@ document.addEventListener('DOMContentLoaded', function () {
     updateFormBorder();
   }
 
-  // 4. Pengendali Dialog Konfirmasi Bawaan (Section 5.7)
-  const dialogTriggers = document.querySelectorAll('[data-dialog-target]');
-  dialogTriggers.forEach(function (trigger) {
-    trigger.addEventListener('click', function (e) {
+  // 4. Pengendali Dialog Konfirmasi Bawaan (Section 5.7) dengan event delegation
+  document.addEventListener('click', function (e) {
+    const trigger = e.target.closest('[data-dialog-target]');
+    if (trigger) {
       e.preventDefault();
-      const targetId = this.getAttribute('data-dialog-target');
+      const targetId = trigger.getAttribute('data-dialog-target');
       const dialog = document.getElementById(targetId);
       if (dialog && typeof dialog.showModal === 'function') {
         dialog.showModal();
       }
-    });
-  });
+      return;
+    }
 
-  const dialogCloses = document.querySelectorAll('[data-dialog-close]');
-  dialogCloses.forEach(function (closeBtn) {
-    closeBtn.addEventListener('click', function () {
-      const dialog = this.closest('dialog');
+    const closeBtn = e.target.closest('[data-dialog-close]');
+    if (closeBtn) {
+      const dialog = closeBtn.closest('dialog');
       if (dialog && typeof dialog.close === 'function') {
         dialog.close();
       }
-    });
+    }
+  });
+
+  // 4b. Pengendali field kondisional pada form ubah status admin (event delegation agar tetap aktif setelah navigasi parsial)
+  document.addEventListener('change', function (e) {
+    if (!e.target || e.target.id !== 'status' || !e.target.closest('#status-form')) return;
+    const val = e.target.value;
+    const foundBox = document.getElementById('found-details-fields');
+    const resolutionBox = document.getElementById('resolution-fields');
+    const foundLocation = document.getElementById('found_location');
+    const foundAt = document.getElementById('found_at');
+    const foundNotes = document.getElementById('found_notes');
+    const resolutionNote = document.getElementById('resolution_note');
+    const isFound = val === 'ditemukan';
+    const isDone = val === 'selesai';
+
+    if (foundBox) foundBox.classList.toggle('d-none', !isFound);
+    if (resolutionBox) resolutionBox.classList.toggle('d-none', !isDone);
+    if (foundLocation) foundLocation.required = isFound;
+    if (foundAt) foundAt.required = isFound;
+    if (foundNotes) foundNotes.required = isFound;
+    if (resolutionNote) resolutionNote.required = isDone;
   });
 
   // 5. Scroll otomatis ke chip kategori aktif (terutama di layar mobile)
@@ -104,30 +124,125 @@ document.addEventListener('DOMContentLoaded', function () {
   scrollToActiveChip();
   requestAnimationFrame(scrollToActiveChip);
 
-  // 6. Toggle Sidebar Admin pada layar mobile/tablet
+  // 6. Toggle Sidebar Admin (Hamburger Menu untuk Desktop & Mobile) + Navigasi Konten Parsial
   const sidebarToggle = document.getElementById('admin-sidebar-toggle');
+  const adminShell = document.getElementById('admin-shell');
   const sidebar = document.getElementById('admin-sidebar');
   const sidebarBackdrop = document.getElementById('admin-sidebar-backdrop');
-  if (sidebarToggle && sidebar && sidebarBackdrop) {
-    function setSidebarOpen(open) {
-      sidebar.classList.toggle('open', open);
-      sidebarBackdrop.classList.toggle('show', open);
-      sidebarToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  const adminContent = document.getElementById('admin-page-content');
+
+  if (sidebarToggle && adminShell && sidebar && sidebarBackdrop) {
+    const isDesktop = () => window.matchMedia('(min-width: 992px)').matches;
+
+    // Pulihkan status collapse desktop dari localStorage
+    if (isDesktop() && localStorage.getItem('tk_admin_sidebar_collapsed') === '1') {
+      adminShell.classList.add('is-collapsed');
+      sidebarToggle.setAttribute('aria-expanded', 'false');
+    }
+
+    function closeMobileDrawer() {
+      sidebar.classList.remove('open');
+      sidebarBackdrop.classList.remove('show');
+      if (!isDesktop()) {
+        sidebarToggle.setAttribute('aria-expanded', 'false');
+      }
     }
 
     sidebarToggle.addEventListener('click', function () {
-      setSidebarOpen(!sidebar.classList.contains('open'));
+      if (isDesktop()) {
+        const collapsed = adminShell.classList.toggle('is-collapsed');
+        localStorage.setItem('tk_admin_sidebar_collapsed', collapsed ? '1' : '0');
+        sidebarToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      } else {
+        const willOpen = !sidebar.classList.contains('open');
+        sidebar.classList.toggle('open', willOpen);
+        sidebarBackdrop.classList.toggle('show', willOpen);
+        sidebarToggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      }
     });
 
-    sidebarBackdrop.addEventListener('click', function () {
-      setSidebarOpen(false);
-    });
+    sidebarBackdrop.addEventListener('click', closeMobileDrawer);
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && sidebar.classList.contains('open')) {
-        setSidebarOpen(false);
+        closeMobileDrawer();
       }
     });
+
+    // Navigasi parsial pada link sidebar agar hanya #admin-page-content yang dimuat ulang
+    if (adminContent) {
+      const navLinks = sidebar.querySelectorAll('.admin-sidebar__nav a.admin-sidebar__link');
+
+      function syncActiveLink(targetUrl) {
+        const targetPath = new URL(targetUrl, window.location.origin).pathname;
+        navLinks.forEach(function (link) {
+          const linkPath = new URL(link.href, window.location.origin).pathname;
+          const isMatch = linkPath === targetPath || (linkPath === '/admin/laporan' && targetPath.startsWith('/admin/laporan/'));
+          link.classList.toggle('active', isMatch);
+        });
+      }
+
+      async function loadAdminPage(url, pushHistory) {
+        adminContent.classList.add('admin-page-loading');
+        syncActiveLink(url);
+        closeMobileDrawer();
+
+        try {
+          const res = await fetch(url, {
+            headers: { 'Accept': 'text/html' },
+            credentials: 'same-origin',
+          });
+
+          const finalPath = new URL(res.url, window.location.origin).pathname;
+          if (!res.ok || finalPath === '/admin/login') {
+            window.location.href = res.url || url;
+            return;
+          }
+
+          const html = await res.text();
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          const nextContent = doc.getElementById('admin-page-content');
+          if (!nextContent) {
+            window.location.href = res.url || url;
+            return;
+          }
+
+          adminContent.innerHTML = nextContent.innerHTML;
+          if (doc.title) {
+            document.title = doc.title;
+          }
+          if (pushHistory) {
+            history.pushState({ adminUrl: res.url }, '', res.url);
+          }
+          syncActiveLink(res.url);
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        } catch (err) {
+          window.location.href = url;
+        } finally {
+          adminContent.classList.remove('admin-page-loading');
+        }
+      }
+
+      navLinks.forEach(function (link) {
+        link.addEventListener('click', function (e) {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+            return;
+          }
+          e.preventDefault();
+          if (window.location.href === this.href) {
+            closeMobileDrawer();
+            return;
+          }
+          loadAdminPage(this.href, true);
+        });
+      });
+
+      window.addEventListener('popstate', function () {
+        if (window.location.pathname.startsWith('/admin/')) {
+          loadAdminPage(window.location.href, false);
+        }
+      });
+    }
   }
 });
 
