@@ -45,6 +45,9 @@
                     @error('type')
                         <div class="invalid-feedback" role="alert">{{ $message }}</div>
                     @enderror
+                    <div id="info-24-jam" class="mt-2 p-3 {{ old('type', $defaultType) === 'found' ? 'd-none' : '' }}" style="background: rgba(242, 178, 76, 0.14); border: 1px solid var(--tag-hilang); border-radius: var(--r-kontrol); font-size: 13.5px; color: var(--tinta);">
+                        <strong>Catatan Laporan Kehilangan:</strong> Jika barang tidak ditemukan dalam waktu 24 jam sejak laporan dibuat, maka barang akan dianggap hilang. Petugas juga dapat menghubungi Anda terlebih dahulu untuk konfirmasi agar barang dipastikan benar-benar hilang (bukan tertinggal di kos/rumah).
+                    </div>
                 </div>
 
                 {{-- 2. Nama Barang --}}
@@ -250,4 +253,20 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const infoBox = document.getElementById('info-24-jam');
+        const radios = document.querySelectorAll('input[name="type"]');
+        if (infoBox && radios.length > 0) {
+            radios.forEach(function (radio) {
+                radio.addEventListener('change', function () {
+                    infoBox.classList.toggle('d-none', this.value !== 'lost');
+                });
+            });
+        }
+    });
+</script>
+@endpush
 

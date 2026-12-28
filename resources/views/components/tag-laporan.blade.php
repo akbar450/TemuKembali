@@ -1,12 +1,7 @@
 @props(['report'])
 
 @php
-    $statusText = match($report->status) {
-        'hilang' => 'Hilang',
-        'ditemukan' => 'Ditemukan',
-        'dikembalikan' => 'Dikembalikan',
-        default => ucfirst($report->status),
-    };
+    $statusText = $report->status_label;
     $formattedDate = $report->event_date ? $report->event_date->translatedFormat('j F Y') : '';
 @endphp
 
@@ -24,4 +19,3 @@
         <span class="tag__date">{{ $formattedDate }}</span>
     </div>
 </a>
-

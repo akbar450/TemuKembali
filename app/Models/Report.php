@@ -8,6 +8,19 @@ use Illuminate\Support\Str;
 
 class Report extends Model
 {
+    public const STATUSES = [
+        'menunggu_konfirmasi' => 'Menunggu Konfirmasi',
+        'hilang' => 'Hilang',
+        'ditemukan' => 'Ditemukan',
+        'dikembalikan' => 'Dikembalikan',
+        'selesai' => 'Selesai',
+    ];
+
+    public const TERMINAL_STATUSES = [
+        'dikembalikan',
+        'selesai',
+    ];
+
     public const ROLES = [
         'mahasiswa' => 'Mahasiswa',
         'dosen' => 'Dosen',
@@ -25,12 +38,17 @@ class Report extends Model
         'description',
         'secret_note',
         'location',
+        'found_location',
+        'found_at',
+        'found_notes',
+        'resolution_note',
         'event_date',
         'reporter_name',
         'reporter_contact',
         'reporter_role',
         'reporter_id_number',
         'returned_at',
+        'lost_confirmed_at',
     ];
 
     public function getReporterRoleLabelAttribute(): string
@@ -38,11 +56,18 @@ class Report extends Model
         return self::ROLES[$this->reporter_role] ?? ($this->reporter_role ? ucfirst($this->reporter_role) : '-');
     }
 
+    public function getStatusLabelAttribute(): string
+    {
+        return self::STATUSES[$this->status] ?? ucfirst((string) $this->status);
+    }
+
     protected function casts(): array
     {
         return [
             'event_date' => 'date',
+            'found_at' => 'datetime',
             'returned_at' => 'datetime',
+            'lost_confirmed_at' => 'datetime',
         ];
     }
 
@@ -66,13 +91,33 @@ class Report extends Model
         return sprintf('%04d', random_int(1000, 9999));
     }
 
+    /**
+     * Jika barang tidak ditemukan dalam 24 jam sejak laporan dibuat,
+     * status otomatis ditetapkan menjadi hilang.
+     * shortcut: dijalankan lazy saat data dibaca karena hosting Free Tier hanya memakai satu container web tanpa cron worker terpisah.
+     */
+    public static function autoConfirmOverdueLostReports(): int
+    {
+        return static::where('status', 'menunggu_konfirmasi')
+            ->where('created_at', '<=', now()->subHours(24))
+            ->update([
+                'status' => 'hilang',
+                'lost_confirmed_at' => now(),
+            ]);
+    }
+
+    public function isTerminalStatus(): bool
+    {
+        return in_array($this->status, self::TERMINAL_STATUSES, true);
+    }
+
     public function allowedStatusTransitions(): array
     {
         return match ($this->status) {
-            'hilang' => ['ditemukan', 'dikembalikan'],
+            'menunggu_konfirmasi' => ['hilang', 'ditemukan', 'selesai'],
+            'hilang' => ['ditemukan', 'dikembalikan', 'selesai'],
             'ditemukan' => ['dikembalikan'],
             default => [],
         };
     }
 }
-

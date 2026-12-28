@@ -7,8 +7,8 @@
         {{-- Tag Besar dengan Animasi Berayun Tunggal (Section 6.5) --}}
         <div class="sukses-tag-anim d-inline-block mb-4" style="max-width: 380px; width: 100%;">
             <div style="background: var(--kartu); border: 1px solid var(--garis); border-radius: var(--r-tag); overflow: hidden; box-shadow: none;">
-                <div style="background: {{ $report->status === 'hilang' ? 'var(--tag-hilang)' : 'var(--tag-ditemukan)' }}; padding: 12px; font-weight: 700; font-size: 14px; color: var(--tinta);">
-                    Kode Bukti Laporan
+                <div style="background: {{ $report->type === 'lost' ? 'var(--tag-hilang)' : 'var(--tag-ditemukan)' }}; padding: 12px; font-weight: 700; font-size: 14px; color: var(--tinta);">
+                    Kode Bukti Laporan ({{ $report->status_label }})
                 </div>
                 <div style="padding: 20px 16px; border-top: 2px dashed var(--garis-tegas);">
                     <div style="font-size: 13px; color: var(--tinta-redup); margin-bottom: 2px;">Kode Laporan</div>
@@ -31,9 +31,16 @@
         </div>
 
         <h1 style="font-size: 1.5rem; margin-bottom: 8px;">Laporan terkirim.</h1>
-        <p style="color: var(--tinta-redup); font-size: 15px; margin-bottom: 24px; max-width: 460px; margin-left: auto; margin-right: auto;">
+        <p style="color: var(--tinta-redup); font-size: 15px; margin-bottom: 16px; max-width: 460px; margin-left: auto; margin-right: auto;">
             Simpan <strong>Kode Laporan</strong> dan <strong>PIN Verifikasi</strong> ini. Petugas kampus akan meminta keduanya saat pencocokan barang di pos untuk membuktikan bahwa Anda pelapor sah.
         </p>
+
+        @if ($report->type === 'lost')
+            <div class="mb-4 p-3 text-start" style="max-width: 460px; margin-left: auto; margin-right: auto; background: rgba(242, 178, 76, 0.14); border: 1px solid var(--tag-hilang); border-radius: var(--r-kontrol); font-size: 13.5px; color: var(--tinta);">
+                <strong>Keterangan Konfirmasi 24 Jam:</strong><br>
+                Jika barang tidak ditemukan dalam waktu 24 jam sejak laporan dibuat, maka barang akan dianggap hilang. Petugas dapat menghubungi Anda terlebih dahulu untuk konfirmasi.
+            </div>
+        @endif
 
         <div class="d-flex flex-column gap-2" style="max-width: 320px; margin-left: auto; margin-right: auto;">
             <button type="button" class="btn btn-tk-utama" onclick="cetakBuktiPdf()">
@@ -97,7 +104,7 @@
             </tr>
             <tr>
                 <td style="width: 32%;">Jenis Laporan</td>
-                <td><strong>{{ $report->status === 'hilang' ? 'Barang Hilang' : 'Barang Ditemukan' }}</strong></td>
+                <td><strong>{{ $report->type === 'lost' ? 'Barang Hilang' : 'Barang Ditemukan' }}</strong></td>
             </tr>
             <tr>
                 <td>Nama Barang</td>

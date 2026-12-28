@@ -15,6 +15,8 @@ class ReportController extends Controller
      */
     public function home(Request $request): View
     {
+        Report::autoConfirmOverdueLostReports();
+
         $query = Report::with('category')->latest();
 
         // Filter kategori jika pengunjung memilih chip di beranda
@@ -34,6 +36,8 @@ class ReportController extends Controller
      */
     public function index(Request $request): View
     {
+        Report::autoConfirmOverdueLostReports();
+
         $query = Report::with('category')->latest();
 
         // Pencarian kata kunci pada nama dan deskripsi
@@ -52,7 +56,7 @@ class ReportController extends Controller
         }
 
         // Filter Status
-        if ($request->filled('status') && in_array($request->input('status'), ['hilang', 'ditemukan', 'dikembalikan'])) {
+        if ($request->filled('status') && array_key_exists($request->input('status'), Report::STATUSES)) {
             $query->where('status', $request->input('status'));
         }
 
@@ -123,7 +127,7 @@ class ReportController extends Controller
             'reporter_contact.required' => 'Kontak pelapor harus diisi.',
         ]);
 
-        $status = $validated['type'] === 'lost' ? 'hilang' : 'ditemukan';
+        $status = $validated['type'] === 'lost' ? 'menunggu_konfirmasi' : 'ditemukan';
         $code = Report::generateUniqueCode();
         $claimPin = Report::generateClaimPin();
 
@@ -153,6 +157,8 @@ class ReportController extends Controller
      */
     public function show(string $code): View
     {
+        Report::autoConfirmOverdueLostReports();
+
         $report = Report::with('category')->where('code', $code)->firstOrFail();
         $campusPostLocation = config('app.campus_post_location');
 
@@ -164,6 +170,8 @@ class ReportController extends Controller
      */
     public function success(string $code): View
     {
+        Report::autoConfirmOverdueLostReports();
+
         $report = Report::with('category')->where('code', $code)->firstOrFail();
         $campusPostLocation = config('app.campus_post_location');
 
