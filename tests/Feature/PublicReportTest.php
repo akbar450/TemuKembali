@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Report;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class PublicReportTest extends TestCase
@@ -388,6 +390,79 @@ class PublicReportTest extends TestCase
         $response->assertSee('Budi Santoso');
         $response->assertSee('2201010099');
         $response->assertSee('Ada goresan kecil di gagang');
+    }
+
+    public function test_kolom_sensitif_terenkripsi_di_database_dan_kompatibel_data_lama(): void
+    {
+        $report = Report::create([
+            'code' => 'TK-ENC1',
+            'claim_pin' => '4321',
+            'type' => 'lost',
+            'status' => 'hilang',
+            'item_name' => 'Dompet Terenkripsi',
+            'category_id' => $this->category->id,
+            'description' => 'Dompet kulit warna cokelat',
+            'secret_note' => 'Ada kartu ATM BCA atas nama Andi',
+            'location' => 'Lobi Gedung',
+            'event_date' => now()->format('Y-m-d'),
+            'reporter_name' => 'Andi Wijaya',
+            'reporter_role' => 'mahasiswa',
+            'reporter_id_number' => '2201010777',
+            'reporter_contact' => '081234500999',
+        ]);
+
+        // Data mentah di DB wajib terenkripsi (bukan plaintext)
+        $raw = DB::table('reports')->where('id', $report->id)->first();
+        $this->assertNotEquals('4321', $raw->claim_pin);
+        $this->assertNotEquals('Ada kartu ATM BCA atas nama Andi', $raw->secret_note);
+        $this->assertNotEquals('2201010777', $raw->reporter_id_number);
+        $this->assertNotEquals('081234500999', $raw->reporter_contact);
+
+        $this->assertEquals('4321', Crypt::decryptString($raw->claim_pin));
+        $this->assertEquals('Ada kartu ATM BCA atas nama Andi', Crypt::decryptString($raw->secret_note));
+        $this->assertEquals('2201010777', Crypt::decryptString($raw->reporter_id_number));
+        $this->assertEquals('081234500999', Crypt::decryptString($raw->reporter_contact));
+
+        // Baca via Eloquent tetap mengembalikan plaintext
+        $fresh = Report::findOrFail($report->id);
+        $this->assertEquals('4321', $fresh->claim_pin);
+        $this->assertEquals('081234500999', $fresh->reporter_contact);
+
+        // Baris lama (plaintext) tetap terbaca aman tanpa DecryptException
+        $legacyId = DB::table('reports')->insertGetId([
+            'code' => 'TK-LEGACY1',
+            'claim_pin' => '1122',
+            'type' => 'lost',
+            'status' => 'hilang',
+            'item_name' => 'Barang Lama Plaintext',
+            'category_id' => $this->category->id,
+            'description' => 'Deskripsi data lama sebelum enkripsi aktif',
+            'secret_note' => 'Catatan lama',
+            'location' => 'Kantin',
+            'event_date' => now()->format('Y-m-d'),
+            'reporter_name' => 'Pelapor Lama',
+            'reporter_role' => 'tamu',
+            'reporter_id_number' => '3201010001',
+            'reporter_contact' => '081100001111',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $legacy = Report::findOrFail($legacyId);
+        $this->assertEquals('1122', $legacy->claim_pin);
+        $this->assertEquals('Catatan lama', $legacy->secret_note);
+        $this->assertEquals('3201010001', $legacy->reporter_id_number);
+        $this->assertEquals('081100001111', $legacy->reporter_contact);
+    }
+
+    public function test_header_hsts_dikirim_pada_permintaan_https(): void
+    {
+        $response = $this->get('https://localhost/');
+
+        $response->assertStatus(200);
+        $response->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        $response->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+        $response->assertHeader('X-Content-Type-Options', 'nosniff');
     }
 }
 

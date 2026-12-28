@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\SafeEncrypted;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -64,6 +65,10 @@ class Report extends Model
     protected function casts(): array
     {
         return [
+            'claim_pin' => SafeEncrypted::class,
+            'secret_note' => SafeEncrypted::class,
+            'reporter_id_number' => SafeEncrypted::class,
+            'reporter_contact' => SafeEncrypted::class,
             'event_date' => 'date',
             'found_at' => 'datetime',
             'returned_at' => 'datetime',
