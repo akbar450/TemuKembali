@@ -98,12 +98,35 @@ class Report extends Model
      */
     public static function autoConfirmOverdueLostReports(): int
     {
-        return static::where('status', 'menunggu_konfirmasi')
+        $overdue = static::where('status', 'menunggu_konfirmasi')
             ->where('created_at', '<=', now()->subHours(24))
+            ->get(['id', 'code', 'item_name']);
+
+        if ($overdue->isEmpty()) {
+            return 0;
+        }
+
+        $now = now();
+        $updated = static::whereIn('id', $overdue->pluck('id'))
+            ->where('status', 'menunggu_konfirmasi')
             ->update([
                 'status' => 'hilang',
-                'lost_confirmed_at' => now(),
+                'lost_confirmed_at' => $now,
             ]);
+
+        if ($updated > 0) {
+            foreach ($overdue as $rep) {
+                AuditLog::record(
+                    action: 'auto_konfirmasi_24_jam',
+                    description: "Status laporan {$rep->code} ({$rep->item_name}) otomatis ditetapkan menjadi 'hilang' setelah melewati 24 jam.",
+                    targetType: 'Report',
+                    targetCode: $rep->code,
+                    actorEmail: 'sistem',
+                );
+            }
+        }
+
+        return $updated;
     }
 
     public function isTerminalStatus(): bool

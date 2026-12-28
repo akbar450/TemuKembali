@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Report;
 use Carbon\Carbon;
@@ -194,6 +195,7 @@ class ReportController extends Controller
             'resolution_note.min' => 'Deskripsi penyelesaian minimal 5 karakter.',
         ]);
 
+        $oldStatus = $report->status;
         $newStatus = $validated['status'];
         $report->status = $newStatus;
 
@@ -211,6 +213,20 @@ class ReportController extends Controller
         }
 
         $report->save();
+
+        $detailSuffix = match ($newStatus) {
+            'ditemukan' => ' (Lokasi penemuan: ' . $report->found_location . ')',
+            'selesai' => ' (Keterangan: ' . $report->resolution_note . ')',
+            default => '',
+        };
+
+        AuditLog::record(
+            action: 'ubah_status',
+            description: "Status laporan {$report->code} ({$report->item_name}) diubah dari '{$oldStatus}' menjadi '{$newStatus}'{$detailSuffix}.",
+            targetType: 'Report',
+            targetCode: $report->code,
+            request: $request,
+        );
 
         $message = match ($newStatus) {
             'dikembalikan' => 'Ditandai dikembalikan.',
@@ -251,16 +267,33 @@ class ReportController extends Controller
 
         $report->update($validated);
 
+        AuditLog::record(
+            action: 'ubah_laporan',
+            description: "Data rincian laporan {$report->code} ({$report->item_name}) diperbarui oleh admin.",
+            targetType: 'Report',
+            targetCode: $report->code,
+            request: $request,
+        );
+
         return back()->with('sukses', 'Perubahan disimpan.');
     }
 
     /**
      * Hapus laporan dengan konfirmasi
      */
-    public function destroy(string $code): RedirectResponse
+    public function destroy(Request $request, string $code): RedirectResponse
     {
         $report = Report::where('code', $code)->firstOrFail();
+        $itemName = $report->item_name;
         $report->delete();
+
+        AuditLog::record(
+            action: 'hapus_laporan',
+            description: "Laporan {$code} ({$itemName}) dihapus permanen oleh admin.",
+            targetType: 'Report',
+            targetCode: $code,
+            request: $request,
+        );
 
         return redirect()->route('admin.reports.index')
             ->with('sukses', 'Laporan dihapus.');

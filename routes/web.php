@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\ReportController;
@@ -38,6 +39,7 @@ Route::post('/admin/logout', [AuthController::class, 'logout'])->name('admin.log
 Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::redirect('/', '/admin/laporan');
     Route::get('/rekap', [AdminReportController::class, 'recap'])->name('reports.recap');
+    Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-logs.index');
     Route::get('/laporan', [AdminReportController::class, 'index'])->name('reports.index');
     Route::get('/laporan/{code}', [AdminReportController::class, 'show'])->name('reports.show');
     Route::patch('/laporan/{code}/status', [AdminReportController::class, 'updateStatus'])->name('reports.update-status');

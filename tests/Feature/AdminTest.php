@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Report;
 use App\Models\User;
@@ -404,6 +405,64 @@ class AdminTest extends TestCase
 
         $response->assertRedirect(route('admin.login'));
         $this->assertGuest();
+    }
+
+    public function test_audit_log_mencatat_login_gagal_berhasil_ubah_status_dan_hapus(): void
+    {
+        // Tamu tidak boleh mengakses halaman audit log
+        $this->get(route('admin.audit-logs.index'))->assertRedirect(route('admin.login'));
+
+        // Login gagal dicatat tanpa menyimpan password
+        $this->post(route('admin.login.submit'), [
+            'email' => 'admin@kampus.ac.id',
+            'password' => 'rahasia_salah_999',
+        ]);
+        $failedLog = AuditLog::where('action', 'login_gagal')->first();
+        $this->assertNotNull($failedLog);
+        $this->assertEquals('admin@kampus.ac.id', $failedLog->actor_email);
+        $this->assertStringNotContainsString('rahasia_salah_999', $failedLog->description);
+
+        // Login berhasil dicatat (diarahkan ke intended URL /admin/audit-log)
+        $this->post(route('admin.login.submit'), [
+            'email' => 'admin@kampus.ac.id',
+            'password' => 'admin12345',
+        ])->assertRedirect(route('admin.audit-logs.index'));
+        $this->assertDatabaseHas('audit_logs', ['action' => 'login_berhasil']);
+
+        // Ubah status & hapus laporan dicatat
+        $report = Report::create([
+            'code' => 'TK-AUDIT1',
+            'type' => 'lost',
+            'status' => 'hilang',
+            'item_name' => 'Botol Minum Hitam',
+            'category_id' => $this->category->id,
+            'description' => 'Botol minum stainless warna hitam',
+            'location' => 'Gedung A',
+            'event_date' => now()->format('Y-m-d'),
+            'reporter_name' => 'Bima',
+            'reporter_contact' => '081234567890',
+        ]);
+
+        $this->actingAs($this->admin)->patch(route('admin.reports.update-status', $report->code), [
+            'status' => 'dikembalikan',
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'ubah_status',
+            'target_code' => 'TK-AUDIT1',
+        ]);
+
+        $this->actingAs($this->admin)->delete(route('admin.reports.destroy', $report->code));
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'hapus_laporan',
+            'target_code' => 'TK-AUDIT1',
+        ]);
+
+        // Admin dapat melihat dan memfilter halaman Audit Log
+        $page = $this->actingAs($this->admin)->get(route('admin.audit-logs.index', ['action' => 'hapus_laporan']));
+        $page->assertStatus(200);
+        $page->assertSee('Audit Log Aktivitas');
+        $page->assertSee('TK-AUDIT1');
+        $page->assertDontSee('Admin berhasil masuk ke panel pengelola.');
     }
 }
 
