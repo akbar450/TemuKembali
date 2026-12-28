@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="{{ asset('assets/css/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/tokens.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/base.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/components.css') }}?v=4">
+    <link rel="stylesheet" href="{{ asset('assets/css/components.css') }}?v=5">
 </head>
 <body>
     <header class="tk-header">
