@@ -3,12 +3,7 @@
 @section('title', 'Detail Laporan ' . $report->code)
 
 @php
-    $statusText = match($report->status) {
-        'hilang' => 'Hilang',
-        'ditemukan' => 'Ditemukan',
-        'dikembalikan' => 'Dikembalikan',
-        default => ucfirst($report->status),
-    };
+    $statusText = $report->status_label;
 @endphp
 
 @section('content')
@@ -28,6 +23,55 @@
             </div>
         </div>
 
+        {{-- Keterangan Batas Konfirmasi 24 Jam untuk Laporan Kehilangan --}}
+        @if ($report->status === 'menunggu_konfirmasi')
+            <div class="kotak-petunjuk" style="background: rgba(242, 178, 76, 0.14); border-color: var(--tag-hilang);">
+                <div class="kotak-petunjuk__title">Menunggu Konfirmasi (Batas 24 Jam)</div>
+                <p class="kotak-petunjuk__text">
+                    Jika barang tidak ditemukan dalam waktu 24 jam sejak laporan dibuat, maka barang akan dianggap hilang.
+                    <br>
+                    <small style="color: var(--tinta-redup);">
+                        Batas konfirmasi otomatis: {{ $report->created_at->addHours(24)->translatedFormat('j F Y, H:i') }} WITA.
+                    </small>
+                </p>
+            </div>
+        @endif
+
+        {{-- Keterangan Penemuan Barang (jika admin mengubah dari Hilang menjadi Ditemukan) --}}
+        @if ($report->found_location || $report->found_at || $report->found_notes)
+            <div class="kotak-petunjuk" style="background: rgba(140, 199, 168, 0.18); border-color: var(--tag-ditemukan);">
+                <div class="kotak-petunjuk__title">Informasi Penemuan Barang</div>
+                <div class="tanda-terima-list p-0 border-0 mb-0" style="background: transparent;">
+                    @if ($report->found_location)
+                        <div class="tanda-terima-row" style="padding: 8px 0;">
+                            <span class="tanda-terima-label">Lokasi penemuan</span>
+                            <span class="tanda-terima-value">{{ $report->found_location }}</span>
+                        </div>
+                    @endif
+                    @if ($report->found_at)
+                        <div class="tanda-terima-row" style="padding: 8px 0;">
+                            <span class="tanda-terima-label">Waktu penemuan</span>
+                            <span class="tanda-terima-value">{{ $report->found_at->translatedFormat('j F Y, H:i') }} WITA</span>
+                        </div>
+                    @endif
+                    @if ($report->found_notes)
+                        <div class="tanda-terima-row" style="padding: 8px 0;">
+                            <span class="tanda-terima-label">Keterangan tambahan</span>
+                            <span class="tanda-terima-value" style="white-space: pre-line;">{{ $report->found_notes }}</span>
+                        </div>
+                    @endif
+                </div>
+            </div>
+        @endif
+
+        {{-- Keterangan Penyelesaian (jika ditemukan kembali oleh pemiliknya sendiri) --}}
+        @if ($report->status === 'selesai' && $report->resolution_note)
+            <div class="kotak-petunjuk" style="background: rgba(183, 196, 204, 0.22); border-color: var(--tag-kembali);">
+                <div class="kotak-petunjuk__title">Laporan Selesai</div>
+                <p class="kotak-petunjuk__text" style="white-space: pre-line;">{{ $report->resolution_note }}</p>
+            </div>
+        @endif
+
         {{-- Kotak Petunjuk Pengambilan (Paling Penting, Langsung Terlihat) --}}
         <div class="kotak-petunjuk">
             <div class="kotak-petunjuk__title">Petunjuk pengambilan barang</div>
@@ -43,7 +87,7 @@
                 <span class="tanda-terima-value">{{ $report->category->name ?? 'Lainnya' }}</span>
             </div>
             <div class="tanda-terima-row">
-                <span class="tanda-terima-label">Lokasi</span>
+                <span class="tanda-terima-label">Lokasi kejadian</span>
                 <span class="tanda-terima-value">{{ $report->location }}</span>
             </div>
             <div class="tanda-terima-row">
@@ -60,6 +104,12 @@
                     <span class="tanda-terima-value">{{ $report->returned_at->translatedFormat('j F Y, H:i') }} WITA</span>
                 </div>
             @endif
+            @if ($report->status === 'selesai' && $report->returned_at)
+                <div class="tanda-terima-row">
+                    <span class="tanda-terima-label">Diselesaikan pada</span>
+                    <span class="tanda-terima-value">{{ $report->returned_at->translatedFormat('j F Y, H:i') }} WITA</span>
+                </div>
+            @endif
         </div>
 
         {{-- Ciri-ciri Barang / Deskripsi --}}
@@ -69,4 +119,3 @@
         </div>
     </div>
 @endsection
-
