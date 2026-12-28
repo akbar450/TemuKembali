@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'alert_webhook' => [
+        'url' => env('ALERT_WEBHOOK_URL'),
+    ],
+
 ];

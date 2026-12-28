@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\MonitoringController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 
@@ -12,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 Route::get('/', [ReportController::class, 'home'])->name('home');
+Route::get('/health', HealthController::class)->name('health');
 Route::get('/laporan', [ReportController::class, 'index'])->name('report.index');
 Route::get('/lapor', [ReportController::class, 'create'])->name('report.create');
 Route::post('/lapor', [ReportController::class, 'store'])
@@ -50,5 +53,9 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::middleware('role:admin')->group(function () {
         Route::delete('/laporan/{code}', [AdminReportController::class, 'destroy'])->name('reports.destroy');
         Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-logs.index');
+        Route::get('/monitoring', [MonitoringController::class, 'index'])->name('monitoring.index');
+        Route::post('/monitoring/test-alert', [MonitoringController::class, 'triggerTestAlert'])->name('monitoring.test-alert');
+        Route::get('/backup/download', [MonitoringController::class, 'downloadBackup'])->name('backup.download');
+        Route::post('/backup/restore', [MonitoringController::class, 'restoreBackup'])->name('backup.restore');
     });
 });

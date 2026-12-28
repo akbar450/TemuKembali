@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\MonitoringController;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use Illuminate\Http\RedirectResponse;
@@ -64,6 +65,17 @@ class AuthController extends Controller
             actorEmail: $credentials['email'],
             request: $request,
         );
+
+        $failedCount = AuditLog::where('action', 'login_gagal')
+            ->where('created_at', '>=', now()->subHour())
+            ->count();
+
+        if ($failedCount >= 3) {
+            MonitoringController::notifyWebhook(
+                'Peringatan Keamanan Login',
+                "Terjadi {$failedCount} kali login gagal dalam 1 jam terakhir (terakhir: {$credentials['email']} dari IP {$request->ip()})."
+            );
+        }
 
         // Pesan error umum sesuai PRD Section 6.6
         return back()->withInput($request->only('email'))->withErrors([

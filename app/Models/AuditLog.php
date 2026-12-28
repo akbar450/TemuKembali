@@ -20,6 +20,9 @@ class AuditLog extends Model
         'hapus_laporan' => 'Hapus Laporan',
         'auto_konfirmasi_24_jam' => 'Auto Konfirmasi 24 Jam',
         'akses_ditolak' => 'Akses Ditolak (RBAC)',
+        'backup_diunduh' => 'Backup Diunduh',
+        'restore_backup' => 'Restore Backup',
+        'simulasi_alert' => 'Simulasi Alert',
     ];
 
     protected $fillable = [

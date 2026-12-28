@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Report;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -526,6 +527,92 @@ class AdminTest extends TestCase
         $this->actingAs($pimpinan)->delete(route('admin.reports.destroy', $report->code))->assertStatus(403);
         $this->actingAs($pimpinan)->get(route('admin.audit-logs.index'))->assertStatus(403);
         $this->assertEquals('hilang', $report->fresh()->status);
+    }
+
+    public function test_health_endpoint_dan_monitoring_alert_berfungsi(): void
+    {
+        $health = $this->get(route('health'));
+        $health->assertStatus(200)
+            ->assertJsonStructure(['status', 'service', 'database', 'db_latency_ms', 'timestamp'])
+            ->assertJson(['status' => 'ok', 'database' => 'connected']);
+
+        // Non-admin ditolak di monitoring (RBAC)
+        $petugas = User::create([
+            'name' => 'Petugas',
+            'email' => 'petugas2@kampus.ac.id',
+            'role' => User::ROLE_PETUGAS,
+            'password' => Hash::make('petugas123'),
+        ]);
+        $this->actingAs($petugas)->get(route('admin.monitoring.index'))->assertStatus(403);
+
+        // Simulasikan 3 percobaan login gagal dalam 1 jam -> alert aktif
+        for ($i = 0; $i < 3; $i++) {
+            AuditLog::record('login_gagal', 'Percobaan login gagal uji alert.', 'Auth', null, null, 'intruder@test.com');
+        }
+
+        $mon = $this->actingAs($this->admin)->get(route('admin.monitoring.index'));
+        $mon->assertStatus(200);
+        $mon->assertSee('Anomali Percobaan Login Gagal');
+
+        // Simulasi alert button mencatat log
+        $this->actingAs($this->admin)->post(route('admin.monitoring.test-alert'))
+            ->assertSessionHas('sukses');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'simulasi_alert']);
+    }
+
+    public function test_backup_json_dan_restore_dengan_verifikasi_sha256(): void
+    {
+        $report = Report::create([
+            'code' => 'TK-RESTORE1',
+            'claim_pin' => '5566',
+            'type' => 'lost',
+            'status' => 'hilang',
+            'item_name' => 'Tas Ransel Hitam Uji Backup',
+            'category_id' => $this->category->id,
+            'description' => 'Tas ransel hitam dengan gantungan kunci biru',
+            'secret_note' => 'Ada flashdisk di saku depan',
+            'location' => 'Gedung B',
+            'event_date' => now()->format('Y-m-d'),
+            'reporter_name' => 'Rina',
+            'reporter_role' => 'mahasiswa',
+            'reporter_id_number' => '2201010888',
+            'reporter_contact' => '081234560000',
+        ]);
+
+        // 1. Unduh backup JSON
+        $download = $this->actingAs($this->admin)->get(route('admin.backup.download'));
+        $download->assertStatus(200);
+        $jsonContent = $download->getContent();
+        $decoded = json_decode($jsonContent, true);
+        $this->assertArrayHasKey('integrity_sha256', $decoded);
+        $this->assertStringNotContainsString($this->admin->password, $jsonContent);
+
+        // 2. Simulasi bencana: laporan terhapus dari database
+        $report->delete();
+        $this->assertDatabaseMissing('reports', ['code' => 'TK-RESTORE1']);
+
+        // 3. Tolak file backup jika hash SHA-256 dimanipulasi
+        $tampered = $decoded;
+        $tampered['data']['reports'][0]['item_name'] = 'Data Dimanipulasi';
+        $tamperedFile = UploadedFile::fake()->createWithContent('tampered.json', json_encode($tampered));
+        $this->actingAs($this->admin)->post(route('admin.backup.restore'), [
+            'backup_file' => $tamperedFile,
+        ])->assertSessionHas('error');
+        $this->assertDatabaseMissing('reports', ['code' => 'TK-RESTORE1']);
+
+        // 4. Restore file backup asli berhasil memulihkan data
+        $validFile = UploadedFile::fake()->createWithContent('backup.json', $jsonContent);
+        $this->actingAs($this->admin)->post(route('admin.backup.restore'), [
+            'backup_file' => $validFile,
+        ])->assertSessionHas('sukses');
+
+        $restored = Report::where('code', 'TK-RESTORE1')->first();
+        $this->assertNotNull($restored);
+        $this->assertEquals('Tas Ransel Hitam Uji Backup', $restored->item_name);
+        $this->assertEquals('5566', $restored->claim_pin);
+        $this->assertEquals('081234560000', $restored->reporter_contact);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'backup_diunduh']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'restore_backup']);
     }
 }
 

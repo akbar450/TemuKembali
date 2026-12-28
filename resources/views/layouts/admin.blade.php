@@ -23,6 +23,7 @@
                     <a href="{{ route('admin.reports.recap') }}" class="btn btn-tk-sekunder" style="min-height: 38px; padding: 0 12px; font-size: 14px;">Rekap Bulanan</a>
                     @if (auth()->user()->canViewAuditLogs())
                         <a href="{{ route('admin.audit-logs.index') }}" class="btn btn-tk-sekunder" style="min-height: 38px; padding: 0 12px; font-size: 14px;">Audit Log</a>
+                        <a href="{{ route('admin.monitoring.index') }}" class="btn btn-tk-sekunder" style="min-height: 38px; padding: 0 12px; font-size: 14px;">Monitoring</a>
                     @endif
                     <form action="{{ route('admin.logout') }}" method="POST" class="m-0">
                         @csrf
