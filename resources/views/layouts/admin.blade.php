@@ -63,6 +63,10 @@
                            class="admin-sidebar__link {{ request()->routeIs('admin.monitoring.index') ? 'active' : '' }}">
                             Monitoring & Backup
                         </a>
+                        <a href="{{ route('admin.users.index') }}"
+                           class="admin-sidebar__link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
+                            Kelola Pengguna
+                        </a>
                     @endif
                 </nav>
 
@@ -110,7 +114,7 @@
         </main>
     @endauth
 
-    <script src="{{ asset('assets/js/app.js') }}?v=4"></script>
+    <script src="{{ asset('assets/js/app.js') }}?v=5"></script>
     @stack('scripts')
 </body>
 </html>

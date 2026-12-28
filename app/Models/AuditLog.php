@@ -23,6 +23,7 @@ class AuditLog extends Model
         'backup_diunduh' => 'Backup Diunduh',
         'restore_backup' => 'Restore Backup',
         'simulasi_alert' => 'Simulasi Alert',
+        'kelola_pengguna' => 'Kelola Pengguna',
     ];
 
     protected $fillable = [

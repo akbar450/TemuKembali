@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\MonitoringController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 
@@ -55,5 +56,9 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::post('/monitoring/test-alert', [MonitoringController::class, 'triggerTestAlert'])->name('monitoring.test-alert');
         Route::get('/backup/download', [MonitoringController::class, 'downloadBackup'])->name('backup.download');
         Route::post('/backup/restore', [MonitoringController::class, 'restoreBackup'])->name('backup.restore');
+        Route::get('/pengguna', [AdminUserController::class, 'index'])->name('users.index');
+        Route::post('/pengguna', [AdminUserController::class, 'store'])->name('users.store');
+        Route::patch('/pengguna/{user}/role', [AdminUserController::class, 'updateRole'])->name('users.update-role');
+        Route::delete('/pengguna/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
     });
 });

@@ -107,6 +107,25 @@ document.addEventListener('DOMContentLoaded', function () {
     if (resolutionNote) resolutionNote.required = isDone;
   });
 
+  // 4c. Toggle ikon mata lihat/sembunyikan password berbasis event delegation
+  document.addEventListener('click', function (e) {
+    const toggleBtn = e.target.closest('[data-toggle-password]');
+    if (!toggleBtn) return;
+    const input = document.getElementById(toggleBtn.getAttribute('data-toggle-password'));
+    if (!input) return;
+
+    const isHidden = input.type === 'password';
+    input.type = isHidden ? 'text' : 'password';
+    const showIcon = toggleBtn.querySelector('[data-eye-show]');
+    const hideIcon = toggleBtn.querySelector('[data-eye-hide]');
+    if (showIcon) showIcon.classList.toggle('d-none', isHidden);
+    if (hideIcon) hideIcon.classList.toggle('d-none', !isHidden);
+    toggleBtn.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+    const label = isHidden ? 'Sembunyikan password' : 'Lihat password';
+    toggleBtn.setAttribute('aria-label', label);
+    toggleBtn.setAttribute('title', label);
+  });
+
   // 5. Scroll otomatis ke chip kategori aktif (terutama di layar mobile)
   function scrollToActiveChip() {
     const chipContainers = document.querySelectorAll('.chip-scroll');

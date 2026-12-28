@@ -614,5 +614,56 @@ class AdminTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'backup_diunduh']);
         $this->assertDatabaseHas('audit_logs', ['action' => 'restore_backup']);
     }
+
+    public function test_admin_dapat_mengelola_pengguna_petugas_dan_pimpinan(): void
+    {
+        // Admin dapat membuka halaman Kelola Pengguna
+        $this->actingAs($this->admin)->get(route('admin.users.index'))
+            ->assertStatus(200)
+            ->assertSee('Tambah Akun Pengguna Baru');
+
+        // Tambah akun Petugas Pos
+        $this->actingAs($this->admin)->post(route('admin.users.store'), [
+            'name' => 'Petugas Pos Gerbang',
+            'email' => 'petugas.baru@kampus.ac.id',
+            'role' => User::ROLE_PETUGAS,
+            'password' => 'rahasia123',
+        ])->assertSessionHas('sukses');
+
+        $petugasBaru = User::where('email', 'petugas.baru@kampus.ac.id')->first();
+        $this->assertNotNull($petugasBaru);
+        $this->assertEquals(User::ROLE_PETUGAS, $petugasBaru->role);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'kelola_pengguna', 'target_code' => (string) $petugasBaru->id]);
+
+        // Petugas baru ditolak (403) mengakses Kelola Pengguna
+        $this->actingAs($petugasBaru)->get(route('admin.users.index'))->assertStatus(403);
+        $this->actingAs($petugasBaru)->post(route('admin.users.store'), [
+            'name' => 'Ilegal',
+            'email' => 'ilegal@kampus.ac.id',
+            'role' => User::ROLE_ADMIN,
+            'password' => 'rahasia123',
+        ])->assertStatus(403);
+
+        // Admin dapat mengubah peran petugas -> pimpinan
+        $this->actingAs($this->admin)->patch(route('admin.users.update-role', $petugasBaru), [
+            'role' => User::ROLE_PIMPINAN,
+        ])->assertSessionHas('sukses');
+        $this->assertEquals(User::ROLE_PIMPINAN, $petugasBaru->fresh()->role);
+
+        // Admin tidak boleh menurunkan peran atau menghapus akunnya sendiri
+        $this->actingAs($this->admin)->patch(route('admin.users.update-role', $this->admin), [
+            'role' => User::ROLE_PETUGAS,
+        ])->assertSessionHas('error');
+        $this->assertEquals(User::ROLE_ADMIN, $this->admin->fresh()->role);
+
+        $this->actingAs($this->admin)->delete(route('admin.users.destroy', $this->admin))
+            ->assertSessionHas('error');
+        $this->assertDatabaseHas('users', ['id' => $this->admin->id]);
+
+        // Admin dapat menghapus akun lain
+        $this->actingAs($this->admin)->delete(route('admin.users.destroy', $petugasBaru))
+            ->assertSessionHas('sukses');
+        $this->assertDatabaseMissing('users', ['id' => $petugasBaru->id]);
+    }
 }
 
