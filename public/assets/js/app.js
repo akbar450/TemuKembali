@@ -103,5 +103,31 @@ document.addEventListener('DOMContentLoaded', function () {
 
   scrollToActiveChip();
   requestAnimationFrame(scrollToActiveChip);
+
+  // 6. Toggle Sidebar Admin pada layar mobile/tablet
+  const sidebarToggle = document.getElementById('admin-sidebar-toggle');
+  const sidebar = document.getElementById('admin-sidebar');
+  const sidebarBackdrop = document.getElementById('admin-sidebar-backdrop');
+  if (sidebarToggle && sidebar && sidebarBackdrop) {
+    function setSidebarOpen(open) {
+      sidebar.classList.toggle('open', open);
+      sidebarBackdrop.classList.toggle('show', open);
+      sidebarToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    sidebarToggle.addEventListener('click', function () {
+      setSidebarOpen(!sidebar.classList.contains('open'));
+    });
+
+    sidebarBackdrop.addEventListener('click', function () {
+      setSidebarOpen(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && sidebar.classList.contains('open')) {
+        setSidebarOpen(false);
+      }
+    });
+  }
 });
 
