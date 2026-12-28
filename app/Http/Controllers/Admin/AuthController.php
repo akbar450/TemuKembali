@@ -39,17 +39,22 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
+            $user = Auth::user();
 
             AuditLog::record(
                 action: 'login_berhasil',
-                description: 'Admin berhasil masuk ke panel pengelola.',
+                description: "Pengguna berhasil masuk dengan peran '{$user?->role_label}'.",
                 targetType: 'Auth',
-                actor: Auth::user(),
-                actorEmail: Auth::user()?->email,
+                actor: $user,
+                actorEmail: $user?->email,
                 request: $request,
             );
 
-            return redirect()->intended(route('admin.reports.index'));
+            $defaultRedirect = $user && $user->hasRole(\App\Models\User::ROLE_PIMPINAN)
+                ? route('admin.reports.recap')
+                : route('admin.reports.index');
+
+            return redirect()->intended($defaultRedirect);
         }
 
         AuditLog::record(

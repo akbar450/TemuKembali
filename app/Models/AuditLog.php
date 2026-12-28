@@ -19,6 +19,7 @@ class AuditLog extends Model
         'ubah_laporan' => 'Ubah Laporan',
         'hapus_laporan' => 'Hapus Laporan',
         'auto_konfirmasi_24_jam' => 'Auto Konfirmasi 24 Jam',
+        'akses_ditolak' => 'Akses Ditolak (RBAC)',
     ];
 
     protected $fillable = [

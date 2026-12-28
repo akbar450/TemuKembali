@@ -39,10 +39,16 @@ Route::post('/admin/logout', [AuthController::class, 'logout'])->name('admin.log
 Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::redirect('/', '/admin/laporan');
     Route::get('/rekap', [AdminReportController::class, 'recap'])->name('reports.recap');
-    Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-logs.index');
     Route::get('/laporan', [AdminReportController::class, 'index'])->name('reports.index');
     Route::get('/laporan/{code}', [AdminReportController::class, 'show'])->name('reports.show');
-    Route::patch('/laporan/{code}/status', [AdminReportController::class, 'updateStatus'])->name('reports.update-status');
-    Route::put('/laporan/{code}', [AdminReportController::class, 'update'])->name('reports.update');
-    Route::delete('/laporan/{code}', [AdminReportController::class, 'destroy'])->name('reports.destroy');
+
+    Route::middleware('role:admin,petugas')->group(function () {
+        Route::patch('/laporan/{code}/status', [AdminReportController::class, 'updateStatus'])->name('reports.update-status');
+        Route::put('/laporan/{code}', [AdminReportController::class, 'update'])->name('reports.update');
+    });
+
+    Route::middleware('role:admin')->group(function () {
+        Route::delete('/laporan/{code}', [AdminReportController::class, 'destroy'])->name('reports.destroy');
+        Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-logs.index');
+    });
 });

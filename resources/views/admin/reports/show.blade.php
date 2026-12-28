@@ -192,7 +192,11 @@
         <div style="background: var(--kartu); border: 1px solid var(--garis); border-radius: var(--r-tag); padding: 18px 20px; margin-bottom: 24px;">
             <h2 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 12px;">Ubah status laporan</h2>
             
-            @if ($report->isTerminalStatus())
+            @if (!auth()->user()->canManageReports())
+                <p style="color: var(--tinta-redup); font-size: 14px; margin-bottom: 0;">
+                    Akun dengan peran <strong>{{ auth()->user()->role_label }}</strong> hanya memiliki akses baca dan evaluasi laporan (tidak dapat mengubah status).
+                </p>
+            @elseif ($report->isTerminalStatus())
                 <p style="color: var(--tinta-redup); font-size: 14px; margin-bottom: 0;">
                     Status barang ini telah <strong>{{ strtolower($report->status_label) }}</strong> dan tidak dapat diubah lagi.
                 </p>
@@ -298,31 +302,35 @@
             @endif
         </div>
 
-        {{-- Zona Bahaya: Hapus Laporan (Section 6.8 & 5.7) --}}
-        <div style="border-top: 1px solid var(--garis); padding-top: 24px; margin-bottom: 40px;">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <h3 style="font-size: 1rem; color: var(--bahaya); margin-bottom: 4px;">Zona bahaya</h3>
-                    <p style="font-size: 13px; color: var(--tinta-redup); margin-bottom: 0;">
-                        Laporan ini akan dihapus secara permanen dari sistem.
-                    </p>
+        {{-- Zona Bahaya: Hapus Laporan (Hanya Admin Utama / Least Privilege) --}}
+        @if (auth()->user()->canDeleteReports())
+            <div style="border-top: 1px solid var(--garis); padding-top: 24px; margin-bottom: 40px;">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 style="font-size: 1rem; color: var(--bahaya); margin-bottom: 4px;">Zona bahaya</h3>
+                        <p style="font-size: 13px; color: var(--tinta-redup); margin-bottom: 0;">
+                            Laporan ini akan dihapus secara permanen dari sistem.
+                        </p>
+                    </div>
+                    <button type="button" class="btn btn-tk-bahaya" data-dialog-target="dialog-hapus">
+                        Hapus laporan
+                    </button>
                 </div>
-                <button type="button" class="btn btn-tk-bahaya" data-dialog-target="dialog-hapus">
-                    Hapus laporan
-                </button>
             </div>
-        </div>
+        @endif
     </div>
 
-    {{-- Dialog Konfirmasi Hapus Laporan (Section 5.7) --}}
-    <x-dialog-konfirmasi 
-        id="dialog-hapus"
-        title="Hapus laporan ini?"
-        message="Laporan yang sudah dihapus tidak dapat dipulihkan kembali."
-        actionText="Hapus laporan"
-        actionRoute="{{ route('admin.reports.destroy', $report->code) }}"
-        method="DELETE"
-        :isDanger="true" />
+    @if (auth()->user()->canDeleteReports())
+        {{-- Dialog Konfirmasi Hapus Laporan (Section 5.7) --}}
+        <x-dialog-konfirmasi 
+            id="dialog-hapus"
+            title="Hapus laporan ini?"
+            message="Laporan yang sudah dihapus tidak dapat dipulihkan kembali."
+            actionText="Hapus laporan"
+            actionRoute="{{ route('admin.reports.destroy', $report->code) }}"
+            method="DELETE"
+            :isDanger="true" />
+    @endif
 @endsection
 
 @push('scripts')

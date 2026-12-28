@@ -462,7 +462,70 @@ class AdminTest extends TestCase
         $page->assertStatus(200);
         $page->assertSee('Audit Log Aktivitas');
         $page->assertSee('TK-AUDIT1');
-        $page->assertDontSee('Admin berhasil masuk ke panel pengelola.');
+        $page->assertDontSee('Pengguna berhasil masuk dengan peran');
+    }
+
+    public function test_rbac_least_privilege_untuk_petugas_dan_pimpinan(): void
+    {
+        $petugas = User::create([
+            'name' => 'Petugas Pos 1',
+            'email' => 'petugas@kampus.ac.id',
+            'role' => User::ROLE_PETUGAS,
+            'password' => Hash::make('petugas123'),
+        ]);
+
+        $pimpinan = User::create([
+            'name' => 'Wakil Rektor',
+            'email' => 'pimpinan@kampus.ac.id',
+            'role' => User::ROLE_PIMPINAN,
+            'password' => Hash::make('pimpinan123'),
+        ]);
+
+        $report = Report::create([
+            'code' => 'TK-RBAC1',
+            'type' => 'lost',
+            'status' => 'hilang',
+            'item_name' => 'Jaket Lab Kimia',
+            'category_id' => $this->category->id,
+            'description' => 'Jaket praktikum putih ukuran M',
+            'location' => 'Lab Kimia',
+            'event_date' => now()->format('Y-m-d'),
+            'reporter_name' => 'Dina',
+            'reporter_contact' => '081234567890',
+        ]);
+
+        // 1. Petugas Pos boleh kelola laporan & ubah status, tetapi dilarang hapus & buka Audit Log
+        $petugasShow = $this->actingAs($petugas)->get(route('admin.reports.show', $report->code));
+        $petugasShow->assertStatus(200);
+        $petugasShow->assertSee('Simpan status');
+        $petugasShow->assertDontSee('Hapus laporan');
+        $petugasShow->assertDontSee('Audit Log');
+
+        $this->actingAs($petugas)->get(route('admin.audit-logs.index'))->assertStatus(403);
+        $this->actingAs($petugas)->delete(route('admin.reports.destroy', $report->code))->assertStatus(403);
+        $this->assertDatabaseHas('reports', ['code' => 'TK-RBAC1']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'akses_ditolak', 'actor_email' => 'petugas@kampus.ac.id']);
+
+        // 2. Login Pimpinan diarahkan ke Rekap Bulanan dan hanya memiliki akses baca
+        $this->post(route('admin.login.submit'), [
+            'email' => 'pimpinan@kampus.ac.id',
+            'password' => 'pimpinan123',
+        ])->assertRedirect(route('admin.reports.recap'));
+
+        $this->actingAs($pimpinan)->get(route('admin.reports.recap'))->assertStatus(200);
+
+        $pimpinanShow = $this->actingAs($pimpinan)->get(route('admin.reports.show', $report->code));
+        $pimpinanShow->assertStatus(200);
+        $pimpinanShow->assertSee('hanya memiliki akses baca');
+        $pimpinanShow->assertDontSee('Simpan status');
+        $pimpinanShow->assertDontSee('Hapus laporan');
+
+        $this->actingAs($pimpinan)->patch(route('admin.reports.update-status', $report->code), [
+            'status' => 'dikembalikan',
+        ])->assertStatus(403);
+        $this->actingAs($pimpinan)->delete(route('admin.reports.destroy', $report->code))->assertStatus(403);
+        $this->actingAs($pimpinan)->get(route('admin.audit-logs.index'))->assertStatus(403);
+        $this->assertEquals('hilang', $report->fresh()->status);
     }
 }
 
